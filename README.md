@@ -31,3 +31,4 @@ Próximamente (UD1). La aplicación todavía no está incluida en este repositor
 - Contrato de equipo: [docs/CONTRATO.md](docs/CONTRATO.md)
 - Propuesta final: [docs/PROPUESTA.md](docs/PROPUESTA.md)
 - Documentos de las fases: [docs/propuesta/](docs/propuesta/)
+- Ficha de seguimiento: [Ficha de seguimiento](docs/SEGUIMIENTO.md)
