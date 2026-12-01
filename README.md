@@ -23,7 +23,32 @@ El equipo quiere comprobar si los profesionales de oficios necesitan una forma m
 
 ## Cómo arrancarlo
 
-Próximamente (UD1). La aplicación todavía no está incluida en este repositorio.
+Necesitas Node.js 24 y MongoDB arrancado en local. Cada carpeta es un paquete npm independiente: ejecuta los comandos dentro de su carpeta.
+
+**Servidor (`server/`)**
+
+```sh
+cp .env.example .env   # rellena MONGODB_URI con tu MongoDB local o Atlas
+npm ci
+npm run dev
+```
+
+Escucha en `http://127.0.0.1:3000` y se conecta a MongoDB al arrancar.
+
+**Cliente (`client/`)** — en otra terminal:
+
+```sh
+npm ci
+npm run dev
+```
+
+Abre `http://localhost:5173`: Vite redirige `/api` al servidor. La portada muestra uno de estos tres mensajes:
+
+- «La API responde y MongoDB también» — todo en marcha.
+- «La API responde, pero MongoDB no está disponible» — MongoDB parado.
+- «No se ha podido consultar la API» — Express parado.
+
+Las comprobaciones: `npm run lint` y `npm test` en cada carpeta.
 
 ## Enlaces
 
