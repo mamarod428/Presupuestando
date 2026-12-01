@@ -21,14 +21,6 @@ La Fase 4 detalla la organización humana, tecnológica y metodológica del equi
 | Gestión de Presupuestos y enlace público | RF-03, RF-04, RF-05 | Dylan | José Luis |
 | Captura y asociación de tickets | RF-06, RF-07 | José Luis | Manuel |
 
-### Responsables por módulo
-
-| Módulo | Requisitos (RF del MVP) | Responsable | Apoyo |
-| :--- | :--- | :--- | :--- |
-| Autenticación y Usuarios | RF-01, RF-02 | Manuel | Dylan |
-| Gestión de Presupuestos y enlace público | RF-03, RF-04, RF-05 | Dylan | Rocío |
-| Captura y asociación de tickets | RF-06, RF-07 | José Luis | Manuel |
-
 ### Comunicación
 El canal principal de comunicación diaria, normas de convivencia y resolución de bloqueos están definidos en nuestro [docs/CONTRATO.md](../CONTRATO.md).
 
