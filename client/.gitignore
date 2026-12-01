@@ -1,0 +1,17 @@
+# Dependencias
+node_modules
+
+# Build de producción
+dist
+
+# Entorno y logs
+*.local
+.env
+.env.*
+!.env.example
+logs
+*.log
+npm-debug.log*
+
+# Cobertura de pruebas
+coverage
