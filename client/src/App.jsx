@@ -1,28 +1,19 @@
-import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
-
-const CONSULTANDO = 'Consultando el estado de la API…'
-const API_VIVA = 'La API responde y MongoDB también'
-const API_BD_CAIDA = 'La API responde, pero MongoDB no está disponible'
-const API_INACCESIBLE = 'No se ha podido consultar la API'
+import './styles/auth.css'
+import LoginPage from './pages/LoginPage.jsx'
+import PanelPage from './pages/PanelPage.jsx'
+import PortadaPage from './pages/PortadaPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
 
 export default function App() {
-  const [estado, setEstado] = useState(CONSULTANDO)
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((respuesta) => {
-        setEstado(respuesta.ok ? API_VIVA : API_BD_CAIDA)
-      })
-      .catch(() => {
-        setEstado(API_INACCESIBLE)
-      })
-  }, [])
-
   return (
-    <main className="portada">
-      <h1>Presupuestando</h1>
-      <p role="status">{estado}</p>
-    </main>
+    <Routes>
+      <Route path="/" element={<PortadaPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/registro" element={<RegisterPage />} />
+      <Route path="/panel" element={<PanelPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
