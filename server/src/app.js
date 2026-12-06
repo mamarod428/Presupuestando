@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import { isDbConnected } from './db.js'
 import { csrfProtection } from './middleware/csrf.js'
 import { authRouter } from './routes/auth.js'
+import { ticketsRouter } from './routes/tickets.js'
 
 export function createApp() {
   const app = express()
@@ -23,6 +24,7 @@ export function createApp() {
   })
 
   app.use('/api/auth', authRouter)
+  app.use('/api/tickets', ticketsRouter)
 
   app.use((req, res) => {
     return res.status(404).json({ error: 'Ruta no encontrada' })
