@@ -1,10 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getMe, logout } from '../api/auth.js'
+import { listarPresupuestos } from '../api/presupuestos.js'
+import { formatearEuros } from '../utils/euros.js'
 
 const CARGANDO = 'Comprobando tu sesión…'
 const ERROR_CARGA = 'No se ha podido cargar tu sesión. Inténtalo de nuevo.'
 const ERROR_SALIDA = 'No se ha podido cerrar la sesión. Inténtalo de nuevo.'
+const ERROR_PRESUPUESTOS =
+  'No se han podido cargar tus presupuestos. Inténtalo de nuevo.'
+const VACIO = 'Todavía no tienes presupuestos.'
+
+function formatearFecha(fecha) {
+  return new Date(fecha).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
 
 export default function PanelPage() {
   const navigate = useNavigate()
@@ -12,15 +25,30 @@ export default function PanelPage() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [saliendo, setSaliendo] = useState(false)
+  const [presupuestos, setPresupuestos] = useState(null)
+  const [errorPresupuestos, setErrorPresupuestos] = useState('')
 
   useEffect(() => {
     let activo = true
 
     getMe()
-      .then((datos) => {
-        if (activo) {
-          setUsuario(datos)
-          setCargando(false)
+      .then(async (datos) => {
+        if (!activo) {
+          return
+        }
+
+        setUsuario(datos)
+        setCargando(false)
+
+        try {
+          const lista = await listarPresupuestos()
+          if (activo) {
+            setPresupuestos(lista)
+          }
+        } catch {
+          if (activo) {
+            setErrorPresupuestos(ERROR_PRESUPUESTOS)
+          }
         }
       })
       .catch((fallo) => {
@@ -82,8 +110,17 @@ export default function PanelPage() {
   return (
     <main className="auth">
       <section className="auth-card panel" aria-labelledby="panel-titulo">
-        <h1 id="panel-titulo">Hola, {usuario.nombre_fiscal}</h1>
-        <p className="auth-intro">Esta es tu sesión activa.</p>
+        <div className="panel-encabezado">
+          <h1 id="panel-titulo">Hola, {usuario.nombre_fiscal}</h1>
+          <button
+            type="button"
+            className="boton-secundario boton-cerrar-sesion"
+            onClick={cerrarSesion}
+            disabled={saliendo}
+          >
+            {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
+          </button>
+        </div>
 
         {error ? (
           <p className="alerta alerta-error" role="alert">
@@ -106,14 +143,58 @@ export default function PanelPage() {
           </div>
         </dl>
 
-        <button
-          type="button"
-          className="boton boton-secundario"
-          onClick={cerrarSesion}
-          disabled={saliendo}
-        >
-          {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
-        </button>
+        <section className="panel-seccion" aria-labelledby="panel-presupuestos-titulo">
+          <div className="panel-encabezado">
+            <h2 id="panel-presupuestos-titulo">Mis presupuestos</h2>
+            <Link className="boton" to="/nuevo-presupuesto">
+              Nuevo presupuesto
+            </Link>
+          </div>
+
+          {errorPresupuestos ? (
+            <p className="alerta alerta-error" role="alert">
+              {errorPresupuestos}
+            </p>
+          ) : null}
+
+          {presupuestos === null && !errorPresupuestos ? (
+            <p className="vacio" role="status">
+              Cargando tus presupuestos…
+            </p>
+          ) : null}
+
+          {presupuestos !== null && presupuestos.length === 0 ? (
+            <p className="vacio">{VACIO}</p>
+          ) : null}
+
+          {presupuestos !== null && presupuestos.length > 0 ? (
+            <ul className="panel-lista">
+              {presupuestos.map((presupuesto) => (
+                <li key={presupuesto.id} className="presupuesto-item">
+                  <div className="presupuesto-item-cabecera">
+                    <p className="presupuesto-cliente">
+                      {presupuesto.cliente_nombre}
+                    </p>
+                    <span className={`estado estado-${presupuesto.estado}`}>
+                      {presupuesto.estado}
+                    </span>
+                  </div>
+                  <p className="presupuesto-fecha">
+                    {formatearFecha(presupuesto.fecha_creacion)}
+                  </p>
+                  <div className="presupuesto-pie">
+                    <span className="presupuesto-conceptos">
+                      {presupuesto.conceptos.length} conceptos
+                    </span>
+                    <p className="presupuesto-total">
+                      {formatearEuros(presupuesto.total_centimos)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
       </section>
     </main>
   )

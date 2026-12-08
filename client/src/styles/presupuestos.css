@@ -1,0 +1,245 @@
+/* Listado y formulario de presupuestos (RF-03), mobile-first. */
+
+.auth-card.panel {
+  max-width: 40rem;
+}
+
+.panel-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel-encabezado h1 {
+  overflow-wrap: anywhere;
+}
+
+.panel-encabezado h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* Botones cortos del encabezado: sin ocupar todo el ancho. */
+.auth .panel-encabezado .boton,
+.auth .panel-encabezado button.boton-secundario {
+  width: auto;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.85rem;
+  white-space: nowrap;
+}
+
+.panel-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--color-borde);
+}
+
+.panel-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presupuesto-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem;
+  background-color: #fbfcfd;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.presupuesto-item-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.presupuesto-cliente {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.presupuesto-fecha {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.presupuesto-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.presupuesto-conceptos {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.presupuesto-total {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.estado-borrador {
+  color: #475467;
+  background-color: #f2f4f7;
+  border: 1px solid #d0d5dd;
+}
+
+.estado-enviado {
+  color: #175cd3;
+  background-color: #eff8ff;
+  border: 1px solid #b2ddff;
+}
+
+.estado-aceptado {
+  color: #067647;
+  background-color: #ecfdf3;
+  border: 1px solid #abefc6;
+}
+
+.estado-rechazado {
+  color: #b42318;
+  background-color: #fef3f2;
+  border: 1px solid #fda29b;
+}
+
+.vacio {
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px dashed var(--color-borde);
+  border-radius: 0.65rem;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+/* Formulario de nuevo presupuesto */
+
+.conceptos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.conceptos > h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.concepto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  background-color: #fbfcfd;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.concepto-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.concepto-titulo {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.concepto-fila-numeros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+/* Botones secundarios de los conceptos: estilo propio, no el principal. */
+.auth button.boton-icono,
+.auth button.boton-concepto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.auth button.boton-icono {
+  width: auto;
+  color: var(--color-error);
+}
+
+.auth button.boton-concepto {
+  width: 100%;
+}
+
+.auth button.boton-icono:hover:not(:disabled),
+.auth button.boton-concepto:hover:not(:disabled) {
+  background-color: #f0f4f8;
+  color: var(--color-texto);
+}
+
+.auth button.boton-icono:hover:not(:disabled) {
+  background-color: #fef3f2;
+  color: var(--color-error);
+}
+
+.auth button.boton-icono:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.total-vivo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.85rem;
+  background-color: #f8fafc;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.total-vivo strong {
+  font-size: 1.15rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .concepto-fila-numeros {
+    grid-template-columns: 1fr 1fr;
+  }
+}
