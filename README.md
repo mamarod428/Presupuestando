@@ -16,7 +16,7 @@ El equipo quiere comprobar si los profesionales de oficios necesitan una forma m
 
 ## Stack
 
-- **Frontend:** React, Vite, React Router, Zustand, Axios, React Hook Form y CSS nativo.
+- **Frontend:** React, Vite, React Router, Zustand, Axios, React Hook Form, Lucide y CSS nativo.
 - **Backend:** Node.js, Express, JWT y bcrypt.
 - **Datos y archivos:** MongoDB Atlas y Cloudinary.
 - **Despliegue previsto:** Vercel (frontend) y Render (API), sujeto a los límites y condiciones de sus planes.
@@ -28,7 +28,7 @@ Necesitas Node.js 24 y MongoDB arrancado en local. Cada carpeta es un paquete np
 **Servidor (`server/`)**
 
 ```sh
-cp .env.example .env   # rellena MONGODB_URI con tu MongoDB local o Atlas
+cp .env.example .env   # rellena MONGODB_URI y JWT_SECRET (obligatoria, mínimo 32 caracteres)
 npm ci
 npm run dev
 ```
