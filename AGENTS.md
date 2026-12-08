@@ -35,8 +35,8 @@ Presupuestando/
 │   └── .env.example
 ├── docs/                   # propuesta, contrato, seguimiento e imágenes
 │   └── propuesta/          # documentos de las fases
-├── .opencode/skills/       # metodo-dawfs, mongodb-schema-design y security-best-practices
-├── .github/ISSUE_TEMPLATE/ # plantilla de issues
+├── .opencode/skills/       # skills del estudio + FUENTES.md (cargarlas todas, §7)
+├── .github/ISSUE_TEMPLATE/ # plantillas de issues (funcionalidad y tarea)
 ├── DECISIONES.md           # registro de decisiones con consecuencias
 ├── AGENTS.md
 └── README.md
@@ -105,6 +105,9 @@ Requisito: **Node.js >= 24** (el servidor declara `>= 24.22.1`).
 - Para **autenticación, validación, secretos, CORS o revisión de seguridad**, aplica
   `security-best-practices` (`.opencode/skills/security-best-practices/SKILL.md`) con sus
   referencias de Express y React.
+- Para **auditar la seguridad de la API o de la web contra OWASP** (API Top 10 2023 y Top 10
+  web 2021) o **buscar secretos filtrados** antes de un commit, aplica `api-security-review`,
+  `web-security-review` y `secrets-scan` (procedencia en `.opencode/skills/FUENTES.md`).
 - **Valida todas las entradas en el servidor** (`req.body`, `req.params`, `req.query`); no confíes
   en lo que envía el cliente ni devuelvas mensajes internos de error.
 - **JWT + bcrypt:** las contraseñas se guardan siempre con hash bcrypt, nunca en claro ni
@@ -125,21 +128,30 @@ Requisito: **Node.js >= 24** (el servidor declara `>= 24.22.1`).
   Ejemplos: `feat(server): añadir health check`, `docs(agents): crear AGENTS.md`.
 - **Pull Requests:** siempre hacia `develop`. El cuerpo debe incluir `Closes #<n>` para cerrar la
   issue, explicar qué cambia y cómo se comprueba.
+- **Revisión de PRs:** al **contestar** un PR (aprobar o pedir cambios), usa el checklist de
+  `.github/PULL_REQUEST_REVIEW_TEMPLATE.md` (CI, alcance, pruebas, limpieza y seguridad/OWASP)
+  para responder de forma uniforme.
 - **Revisión:** se exige **1 aprobación de una persona distinta del autor** y revisión en rotación
   según `docs/CONTRATO.md`. No se hace push directo a `main` ni a `develop`.
 - El PR debe cumplir estrictamente el objetivo de su issue y mantener el resto del proyecto en
   verde (`npm run lint` y `npm test` en los proyectos afectados).
 - Al cerrar cada sprint se abre un PR de `develop` a `main` y se etiqueta (`sprint-<n>`).
 - No subas `node_modules/`, `.env`, `dist/` ni `coverage/`; los `package-lock.json` sí se versionan.
-- Las issues usan la plantilla `.github/ISSUE_TEMPLATE/tarea.md` (qué hay que hacer, cómo se sabe
-  que está hecho y estimación).
+- Las issues usan las plantillas `.github/ISSUE_TEMPLATE/funcionalidad.md` (funcionalidades, de
+  la pantalla a la base de datos) y `.github/ISSUE_TEMPLATE/tarea.md` (tareas: qué hay que hacer,
+  cómo se sabe que está hecho y estimación).
 
-## 7. Instrucción obligatoria: skill `metodo-dawfs`
+## 7. Instrucción obligatoria: cargar todas las skills
 
-> Antes de diseñar, dividir el trabajo en issues o editar código, carga y aplica siempre la skill
-> `metodo-dawfs` (`.opencode/skills/metodo-dawfs/SKILL.md`). No edites ningún fichero sin un
-> `[PLAN]` aprobado; usa `[PREGUNTA]`, `[ALTERNATIVAS]`, `[COMPROBACIÓN]` y registra en
-> `DECISIONES.md` las decisiones con consecuencias.
+> Al empezar cualquier sesión de trabajo, **carga todas las skills instaladas en
+> `.opencode/skills/`** y aplica la que corresponda a cada tarea. Hoy son:
+> `metodo-dawfs`, `mongodb-schema-design`, `security-best-practices`,
+> `api-security-review`, `web-security-review` y `secrets-scan`. Ninguna sesión deja skills
+> sin cargar. La skill `metodo-dawfs` (`.opencode/skills/metodo-dawfs/SKILL.md`) es el
+> **método obligatorio de DAWFS**: no edites ningún fichero sin un `[PLAN]` aprobado; usa
+> `[PREGUNTA]`, `[ALTERNATIVAS]`, `[COMPROBACIÓN]` y registra en `DECISIONES.md` las
+> decisiones con consecuencias. Si se instala o retira una skill, actualiza esta lista y la
+> procedencia en `.opencode/skills/FUENTES.md`.
 
 En la práctica:
 
