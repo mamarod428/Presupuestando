@@ -21,3 +21,7 @@ Registro breve de las decisiones con consecuencias del proyecto. Se añade conse
 > 2026-12-08 · #89 · Conceptos y total de un presupuesto  
 > Dylan (@dbauhue1708) eligió embeber los conceptos dentro del documento `Presupuesto` (tope de 50) porque la pantalla de detalle los lee siempre junto al presupuesto y así la creación es atómica; `total_centimos` lo calcula el servidor a partir de los conceptos (enteros en céntimos) y `estado` arranca en `borrador` sin aceptarse del cliente (anti *mass assignment*). Consideró una colección aparte de conceptos. Índice compuesto `{ usuario_id, fecha_creacion }` para el listado filtrado por propietario.  
 > Ayuda de la IA: comparó *embed vs reference* por cardinalidad y patrones de acceso, y aplicó el patrón *computed* al total.
+
+> 2026-12-08 · #89 · Iconos del formulario de presupuestos  
+> Dylan (@dbauhue1708) eligió `lucide-react` para los iconos de añadir/quitar conceptos del formulario, en lugar de SVG propios inline u otra librería (p. ej. `react-icons`), porque importa solo los iconos usados (paquete ligero, sin dependencias extra) y mantiene un estilo visual coherente. `npm audit` en verde al instalar (0 vulnerabilidades) y `package-lock.json` versionado. Consecuencia: nueva dependencia en `client/` que revisar en `npm audit` en cada actualización.  
+> Ayuda de la IA: comparó alternativas de iconos y comprobó el peso y la auditoría antes de instalar.

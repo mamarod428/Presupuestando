@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
 import './styles/auth.css'
+import './styles/presupuestos.css'
 import LoginPage from './pages/LoginPage.jsx'
+import NuevoPresupuestoPage from './pages/NuevoPresupuestoPage.jsx'
 import PanelPage from './pages/PanelPage.jsx'
 import PortadaPage from './pages/PortadaPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -13,6 +15,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/registro" element={<RegisterPage />} />
       <Route path="/panel" element={<PanelPage />} />
+      <Route path="/nuevo-presupuesto" element={<NuevoPresupuestoPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
