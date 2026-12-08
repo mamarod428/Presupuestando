@@ -12,7 +12,7 @@ API REST de **Presupuestando** con Node.js (ES Modules), Express y Mongoose.
 ```bash
 cd server
 npm ci
-cp .env.example .env   # ajusta PORT y MONGODB_URI
+cp .env.example .env   # ajusta PORT, MONGODB_URI y JWT_SECRET
 npm start
 ```
 
@@ -26,10 +26,21 @@ Variables de entorno (ver `.env.example`):
 
 | Variable | Por defecto | Uso |
 |---|---|---|
+| `NODE_ENV` | `development` | `production` activa la cookie `Secure` y el modo de producción. |
 | `PORT` | `3000` | Puerto HTTP de la API. |
 | `MONGODB_URI` | — | Cadena de conexión de MongoDB. Sin ella, `/api/health` responde `503`. |
+| `JWT_SECRET` | — | Secreto para firmar los JWT. **Mínimo 32 caracteres.** |
+| `CLIENT_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos para peticiones que cambian estado, separados por coma. |
 
-## Endpoint
+Genera un `JWT_SECRET` seguro con:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+No escribas secretos reales en `.env.example` ni en el repositorio.
+
+## Endpoints
 
 ### `GET /api/health`
 
@@ -40,8 +51,41 @@ Comprueba el estado de la conexión con MongoDB.
 | MongoDB conectado (`readyState === 1`) | `200` | `{ "status": "ok", "db": "connected" }` |
 | MongoDB no conectado | `503` | `{ "status": "error", "db": "disconnected" }` |
 
-El servidor empieza a escuchar antes de conectar con la base de datos: si MongoDB no
-está disponible al arrancar, el proceso sigue vivo y el endpoint informa del fallo.
+### Autenticación
+
+| Método y ruta | Cuerpo | Éxito | Errores |
+|---|---|---|---|
+| `POST /api/auth/register` | `{ email, password, nombre_fiscal, telefono }` | `201 { usuario }` | `400` datos inválidos, `409` email duplicado, `403` CSRF |
+| `POST /api/auth/login` | `{ email, password }` | `200 { usuario }` + cookie | `400`, `401` credenciales incorrectas, `429` demasiados intentos, `403` CSRF |
+| `GET /api/auth/me` | — | `200 { usuario }` | `401` sin sesión válida |
+| `POST /api/auth/logout` | — | `204` y cookie borrada | `403` CSRF |
+
+`usuario` contiene `{ id, email, nombre_fiscal, telefono }`; nunca incluye `password_hash`.
+
+La sesión viaja en la cookie `presupuestando_session`:
+
+- `HttpOnly`: JavaScript del navegador no puede leerla.
+- `SameSite=Lax`: reduce el riesgo de CSRF.
+- `Secure`: solo con `NODE_ENV=production` y HTTPS.
+- `Path=/` y duración de 2 horas.
+
+### CSRF
+
+Todas las peticiones `POST`, `PUT`, `PATCH` y `DELETE` deben enviar la cabecera:
+
+```http
+X-Requested-With: XMLHttpRequest
+```
+
+Si la petición incluye `Origin`, debe coincidir con uno de los valores de
+`CLIENT_ORIGIN`. El cliente Axios ya envía esta cabecera.
+
+### Límite de intentos
+
+`POST /api/auth/login` permite 5 fallos por combinación de email e IP en una
+ventana de 15 minutos. El sexto intento responde `429` con `Retry-After`. El
+contador se guarda en memoria y se reinicia con el proceso; para varias
+instancias en producción haría falta un almacén compartido.
 
 ## Comprobaciones
 
@@ -50,18 +94,35 @@ npm run lint   # ESLint (flat config)
 npm test       # Vitest + Supertest
 ```
 
-Las pruebas de `GET /api/health` mockean el módulo `mongoose` y simulan
-`readyState` a `1` y `0`, por lo que no necesitan una conexión real a MongoDB.
+Las pruebas mockean el modelo `Usuario` y `db.js`, por lo que no necesitan una
+conexión real a MongoDB. Las pruebas de autenticación comprueban registro,
+validación, duplicado, login correcto e incorrecto, límite de intentos, cookie,
+`/me` y logout.
 
 ## Estructura
 
 ```
 server/
 ├── src/
-│   ├── app.js       # createApp(): Express y rutas (sin listen)
-│   ├── db.js        # conexión y estado de Mongoose
-│   └── server.js    # punto de entrada: lee PORT, escucha y conecta
+│   ├── app.js                 # createApp(): Express, middlewares y rutas (sin listen)
+│   ├── server.js              # punto de entrada: valida JWT_SECRET, escucha y conecta
+│   ├── db.js                  # conexión y estado de Mongoose
+│   ├── auth/
+│   │   ├── loginLimiter.js    # límite de intentos de login
+│   │   ├── password.js        # bcrypt
+│   │   ├── token.js           # JWT y cookie de sesión
+│   │   └── validation.js      # esquemas zod
+│   ├── middleware/
+│   │   ├── csrf.js
+│   │   └── requireAuth.js
+│   ├── models/
+│   │   └── Usuario.js
+│   └── routes/
+│       └── auth.js
 ├── tests/
-│   └── health.test.js
+│   ├── auth.test.js
+│   ├── health.test.js
+│   └── setup.js
+├── vitest.config.js
 └── eslint.config.js
 ```

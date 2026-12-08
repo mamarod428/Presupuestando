@@ -1,23 +1,20 @@
-import request from 'supertest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import request from 'supertest'
 import { createApp } from '../src/app.js'
+import { isDbConnected } from '../src/db.js'
 
-vi.mock('mongoose', () => ({
-  default: {
-    connection: {
-      readyState: 0,
-    },
-  },
+vi.mock('../src/db.js', () => ({
+  isDbConnected: vi.fn(),
 }))
 
 describe('GET /api/health', () => {
   beforeEach(() => {
-    mongoose.connection.readyState = 0
+    vi.clearAllMocks()
+    isDbConnected.mockReturnValue(false)
   })
 
   it('devuelve 200 cuando MongoDB está conectado', async () => {
-    mongoose.connection.readyState = 1
+    isDbConnected.mockReturnValue(true)
 
     const response = await request(createApp()).get('/api/health')
 
