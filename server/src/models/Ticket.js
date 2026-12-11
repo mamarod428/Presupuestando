@@ -12,13 +12,19 @@ const ticketSchema = new mongoose.Schema(
     presupuesto_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Presupuesto',
-      required: true,
+      default: null,
     },
     url_imagen: {
       type: String,
       required: true,
       trim: true,
       maxlength: 2048,
+    },
+    cloudinary_public_id: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 255,
     },
     fecha_subida: {
       type: Date,
@@ -42,7 +48,9 @@ export function toPublicTicket(ticket) {
   return {
     id: String(ticket._id ?? ticket.id),
     usuario_id: String(ticket.usuario_id),
-    presupuesto_id: String(ticket.presupuesto_id),
+    presupuesto_id: ticket.presupuesto_id
+      ? String(ticket.presupuesto_id)
+      : null,
     url_imagen: ticket.url_imagen,
     fecha_subida: ticket.fecha_subida,
   }

@@ -1,20 +1,45 @@
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.js'
+import { AUTH_COOKIE_NAME, signAuthToken } from '../src/auth/token.js'
+import { Presupuesto } from '../src/models/Presupuesto.js'
 import { Ticket } from '../src/models/Ticket.js'
+import { Usuario } from '../src/models/Usuario.js'
 import {
   deleteTicketImage,
   uploadTicketImage,
 } from '../src/services/cloudinary.js'
 import {
   MAX_TICKET_IMAGE_BYTES,
-  POC_USER_ID,
+  MAX_TICKETS_RESPUESTA,
 } from '../src/tickets/config.js'
 
 vi.mock('../src/services/cloudinary.js', () => ({
   uploadTicketImage: vi.fn(),
   deleteTicketImage: vi.fn(),
 }))
+
+vi.mock('../src/models/Usuario.js', async (importOriginal) => {
+  const actual = await importOriginal()
+
+  return {
+    ...actual,
+    Usuario: {
+      findPublicById: vi.fn(),
+    },
+  }
+})
+
+vi.mock('../src/models/Presupuesto.js', async (importOriginal) => {
+  const actual = await importOriginal()
+
+  return {
+    ...actual,
+    Presupuesto: {
+      exists: vi.fn(),
+    },
+  }
+})
 
 vi.mock('../src/models/Ticket.js', async (importOriginal) => {
   const actual = await importOriginal()
@@ -23,10 +48,15 @@ vi.mock('../src/models/Ticket.js', async (importOriginal) => {
     ...actual,
     Ticket: {
       create: vi.fn(),
+      find: vi.fn(),
+      findOne: vi.fn(),
+      deleteOne: vi.fn(),
     },
   }
 })
 
+const USUARIO_ID = '507f1f77bcf86cd799439011'
+const OTRO_USUARIO_ID = '507f1f77bcf86cd799439099'
 const PRESUPUESTO_ID = '507f1f77bcf86cd799439012'
 const TICKET_ID = '507f1f77bcf86cd799439013'
 const PUBLIC_ID = 'presupuestando/tickets/ticket'
@@ -51,18 +81,28 @@ const WEBP = Buffer.concat([
 const app = createApp()
 let consoleErrorSpy
 
+function cookieDe(usuarioId) {
+  return `${AUTH_COOKIE_NAME}=${signAuthToken(usuarioId)}`
+}
+
 function postTicket({
   presupuestoId = PRESUPUESTO_ID,
   file = JPEG,
   filename = 'ticket.jpg',
   contentType = 'image/jpeg',
   csrf = true,
+  cookie = true,
+  usuarioId = USUARIO_ID,
   extraFields = [],
 } = {}) {
   let solicitud = request(app).post('/api/tickets')
 
   if (csrf) {
     solicitud = solicitud.set('X-Requested-With', 'XMLHttpRequest')
+  }
+
+  if (cookie) {
+    solicitud = solicitud.set('Cookie', cookieDe(usuarioId))
   }
 
   if (presupuestoId !== null) {
@@ -80,10 +120,51 @@ function postTicket({
   return solicitud
 }
 
+function getTickets(usuarioId = USUARIO_ID) {
+  return request(app).get('/api/tickets').set('Cookie', cookieDe(usuarioId))
+}
+
+function deleteTicket(id = TICKET_ID, usuarioId = USUARIO_ID) {
+  return request(app)
+    .delete(`/api/tickets/${id}`)
+    .set('X-Requested-With', 'XMLHttpRequest')
+    .set('Cookie', cookieDe(usuarioId))
+}
+
+function mockTicketList(tickets) {
+  const findChain = {
+    sort: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
+    lean: vi.fn().mockResolvedValue(tickets),
+  }
+
+  Ticket.find.mockReturnValue(findChain)
+
+  return findChain
+}
+
+function mockFindOne(ticket) {
+  const findChain = {
+    lean: vi.fn().mockResolvedValue(ticket),
+  }
+
+  Ticket.findOne.mockReturnValue(findChain)
+
+  return findChain
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
+  Usuario.findPublicById.mockImplementation(async (id) => ({
+    _id: id,
+    email: 'tecnico@example.com',
+    nombre_fiscal: 'Técnico Ejemplo',
+    telefono: '600 123 456',
+  }))
+
+  Presupuesto.exists.mockResolvedValue(true)
   uploadTicketImage.mockResolvedValue({
     secure_url: IMAGE_URL,
     public_id: PUBLIC_ID,
@@ -94,6 +175,7 @@ beforeEach(() => {
     fecha_subida: new Date(FECHA_SUBIDA),
     ...datos,
   }))
+  Ticket.deleteOne.mockResolvedValue({ deletedCount: 1 })
 })
 
 afterEach(() => {
@@ -109,18 +191,24 @@ describe('POST /api/tickets', () => {
       buffer: expect.any(Buffer),
       format: 'jpg',
     })
+    expect(Presupuesto.exists).toHaveBeenCalledWith({
+      _id: PRESUPUESTO_ID,
+      usuario_id: USUARIO_ID,
+    })
     expect(Ticket.create).toHaveBeenCalledWith({
-      usuario_id: POC_USER_ID,
+      usuario_id: USUARIO_ID,
       presupuesto_id: PRESUPUESTO_ID,
       url_imagen: IMAGE_URL,
+      cloudinary_public_id: PUBLIC_ID,
     })
     expect(response.body.ticket).toEqual({
       id: TICKET_ID,
-      usuario_id: POC_USER_ID,
+      usuario_id: USUARIO_ID,
       presupuesto_id: PRESUPUESTO_ID,
       url_imagen: IMAGE_URL,
       fecha_subida: FECHA_SUBIDA,
     })
+    expect(response.body.ticket.cloudinary_public_id).toBeUndefined()
   })
 
   it.each([
@@ -138,6 +226,37 @@ describe('POST /api/tickets', () => {
       })
     },
   )
+
+  it('acepta un ticket sin presupuesto y guarda null', async () => {
+    const response = await postTicket({ presupuestoId: null })
+
+    expect(response.status).toBe(201)
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
+    expect(Ticket.create).toHaveBeenCalledWith({
+      usuario_id: USUARIO_ID,
+      presupuesto_id: null,
+      url_imagen: IMAGE_URL,
+      cloudinary_public_id: PUBLIC_ID,
+    })
+    expect(response.body.ticket.presupuesto_id).toBeNull()
+  })
+
+  it('trata un presupuesto vacío como ausente', async () => {
+    const response = await postTicket({ presupuestoId: '' })
+
+    expect(response.status).toBe(201)
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
+    expect(response.body.ticket.presupuesto_id).toBeNull()
+  })
+
+  it('devuelve 401 sin cookie de sesión y no sube nada', async () => {
+    const response = await postTicket({ cookie: false })
+
+    expect(response.status).toBe(401)
+    expect(response.body.error).toBe('No autenticado')
+    expect(uploadTicketImage).not.toHaveBeenCalled()
+    expect(Ticket.create).not.toHaveBeenCalled()
+  })
 
   it('devuelve 400 si falta la imagen y no sube nada', async () => {
     const response = await postTicket({ file: null })
@@ -169,28 +288,34 @@ describe('POST /api/tickets', () => {
     expect(Ticket.create).not.toHaveBeenCalled()
   })
 
-  it('devuelve 400 si falta el presupuesto', async () => {
-    const response = await postTicket({ presupuestoId: null })
-
-    expect(response.status).toBe(400)
-    expect(response.body.error).toBe('El presupuesto no es válido')
-    expect(uploadTicketImage).not.toHaveBeenCalled()
-  })
-
   it('devuelve 400 si el presupuesto no es un ObjectId', async () => {
     const response = await postTicket({ presupuestoId: 'no-es-un-id' })
 
     expect(response.status).toBe(400)
     expect(response.body.error).toBe('El presupuesto no es válido')
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
     expect(uploadTicketImage).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 400 si el presupuesto no pertenece al usuario', async () => {
+    Presupuesto.exists.mockResolvedValue(false)
+
+    const response = await postTicket()
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('El presupuesto no es válido')
+    expect(uploadTicketImage).not.toHaveBeenCalled()
+    expect(Ticket.create).not.toHaveBeenCalled()
   })
 
   it('devuelve 400 si se intenta enviar usuario_id como campo extra', async () => {
     const response = await postTicket({
-      extraFields: [['usuario_id', '507f1f77bcf86cd799439014']],
+      presupuestoId: null,
+      extraFields: [['usuario_id', OTRO_USUARIO_ID]],
     })
 
     expect(response.status).toBe(400)
+    expect(response.body.error).toBe('Solicitud de subida no válida')
     expect(uploadTicketImage).not.toHaveBeenCalled()
     expect(Ticket.create).not.toHaveBeenCalled()
   })
@@ -233,5 +358,164 @@ describe('POST /api/tickets', () => {
     expect(response.status).toBe(500)
     expect(response.body.error).toBe('Error interno del servidor')
     expect(deleteTicketImage).toHaveBeenCalledWith(PUBLIC_ID)
+  })
+})
+
+describe('GET /api/tickets', () => {
+  it('lista solo los tickets del técnico autenticado, por fecha descendente', async () => {
+    const findChain = mockTicketList([
+      {
+        _id: TICKET_ID,
+        usuario_id: USUARIO_ID,
+        presupuesto_id: null,
+        url_imagen: IMAGE_URL,
+        cloudinary_public_id: PUBLIC_ID,
+        fecha_subida: new Date(FECHA_SUBIDA),
+      },
+    ])
+
+    const response = await getTickets()
+
+    expect(response.status).toBe(200)
+    expect(Ticket.find).toHaveBeenCalledWith({ usuario_id: USUARIO_ID })
+    expect(findChain.sort).toHaveBeenCalledWith({ fecha_subida: -1 })
+    expect(findChain.limit).toHaveBeenCalledWith(MAX_TICKETS_RESPUESTA)
+    expect(response.body.tickets).toHaveLength(1)
+    expect(response.body.tickets[0]).toEqual({
+      id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      presupuesto_id: null,
+      url_imagen: IMAGE_URL,
+      fecha_subida: FECHA_SUBIDA,
+    })
+    expect(response.body.tickets[0].cloudinary_public_id).toBeUndefined()
+    expect(response.body.tickets[0]._id).toBeUndefined()
+  })
+
+  it('devuelve 401 sin cookie de sesión', async () => {
+    const response = await request(app).get('/api/tickets')
+
+    expect(response.status).toBe(401)
+    expect(response.body.error).toBe('No autenticado')
+    expect(Ticket.find).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 401 si el usuario de la sesión ya no existe', async () => {
+    Usuario.findPublicById.mockResolvedValue(null)
+
+    const response = await getTickets()
+
+    expect(response.status).toBe(401)
+    expect(response.body.error).toBe('No autenticado')
+    expect(Ticket.find).not.toHaveBeenCalled()
+  })
+})
+
+describe('DELETE /api/tickets/:id', () => {
+  it('borra la imagen de Cloudinary y el ticket del usuario autenticado', async () => {
+    const findChain = mockFindOne({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      cloudinary_public_id: PUBLIC_ID,
+    })
+
+    const response = await deleteTicket()
+
+    expect(response.status).toBe(204)
+    expect(Ticket.findOne).toHaveBeenCalledWith({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+    })
+    expect(findChain.lean).toHaveBeenCalled()
+    expect(deleteTicketImage).toHaveBeenCalledWith(PUBLIC_ID)
+    expect(Ticket.deleteOne).toHaveBeenCalledWith({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+    })
+  })
+
+  it('devuelve 404 si el ticket no existe o es de otro usuario', async () => {
+    mockFindOne(null)
+
+    const response = await deleteTicket(TICKET_ID, OTRO_USUARIO_ID)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('Ticket no encontrado')
+    expect(deleteTicketImage).not.toHaveBeenCalled()
+    expect(Ticket.deleteOne).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 400 si el id no es un ObjectId', async () => {
+    const response = await deleteTicket('no-es-un-id')
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('El ticket no es válido')
+    expect(Ticket.findOne).not.toHaveBeenCalled()
+    expect(Ticket.deleteOne).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 401 sin cookie de sesión', async () => {
+    const response = await request(app)
+      .delete(`/api/tickets/${TICKET_ID}`)
+      .set('X-Requested-With', 'XMLHttpRequest')
+
+    expect(response.status).toBe(401)
+    expect(Ticket.findOne).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 403 sin la cabecera CSRF', async () => {
+    const response = await request(app)
+      .delete(`/api/tickets/${TICKET_ID}`)
+      .set('Cookie', cookieDe(USUARIO_ID))
+
+    expect(response.status).toBe(403)
+    expect(response.body.error).toBe('Solicitud no permitida')
+    expect(Ticket.findOne).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 502 si Cloudinary falla y no borra el documento', async () => {
+    mockFindOne({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      cloudinary_public_id: PUBLIC_ID,
+    })
+    deleteTicketImage.mockRejectedValue(new Error('Cloudinary caído'))
+
+    const response = await deleteTicket()
+
+    expect(response.status).toBe(502)
+    expect(response.body.error).toBe('No se pudo borrar la imagen')
+    expect(Ticket.deleteOne).not.toHaveBeenCalled()
+  })
+
+  it('borra el documento si el ticket antiguo no tiene public_id', async () => {
+    mockFindOne({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      cloudinary_public_id: undefined,
+    })
+
+    const response = await deleteTicket()
+
+    expect(response.status).toBe(204)
+    expect(deleteTicketImage).not.toHaveBeenCalled()
+    expect(Ticket.deleteOne).toHaveBeenCalledWith({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+    })
+  })
+
+  it('devuelve 500 si falla el borrado en MongoDB', async () => {
+    mockFindOne({
+      _id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      cloudinary_public_id: PUBLIC_ID,
+    })
+    Ticket.deleteOne.mockRejectedValue(new Error('MongoDB caído'))
+
+    const response = await deleteTicket()
+
+    expect(response.status).toBe(500)
+    expect(response.body.error).toBe('Error interno del servidor')
   })
 })

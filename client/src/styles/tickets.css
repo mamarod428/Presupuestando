@@ -1,0 +1,112 @@
+/* Tickets móviles: subida, listado con miniaturas y borrado (RF-06). */
+
+.tickets-subida {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  background-color: #fbfcfd;
+  border: 1px dashed var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.tickets-subida h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.auth .tickets-selector {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+/* El input sigue siendo accesible y activable desde su label. */
+.tickets-input-archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tickets-estado {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.tickets-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket-item {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: #fbfcfd;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.ticket-miniatura {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  overflow: hidden;
+  background-color: #f2f4f7;
+  border-radius: 0.5rem;
+}
+
+.ticket-miniatura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ticket-datos {
+  min-width: 0;
+}
+
+.ticket-fecha {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ticket-presupuesto {
+  margin: 0.15rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+}
+
+/* Mínimo 44 px de alto, también en móvil. */
+.auth .ticket-borrar {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .ticket-item {
+    grid-template-columns: 4rem 1fr auto;
+  }
+
+  .auth .ticket-borrar {
+    grid-column: auto;
+    width: auto;
+  }
+}
