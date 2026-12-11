@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App.jsx'
 
+vi.mock('./pages/TicketsPage.jsx', () => ({
+  default: () => <p>Pantalla de tickets</p>,
+}))
+
 function renderApp(ruta = '/') {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -54,6 +58,12 @@ describe('Portada (App)', () => {
     expect(
       screen.getByRole('heading', { name: 'Iniciar sesión' }),
     ).toBeInTheDocument()
+  })
+
+  it('muestra la pantalla de tickets en /tickets', () => {
+    renderApp('/tickets')
+
+    expect(screen.getByText('Pantalla de tickets')).toBeInTheDocument()
   })
 
   it('redirige una ruta desconocida a la portada', async () => {

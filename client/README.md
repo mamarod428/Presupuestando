@@ -1,6 +1,6 @@
 # Cliente web de Presupuestando
 
-Aplicación **React + Vite** (módulos ES) del proyecto Presupuestando. La portada muestra el nombre del proyecto y consulta el estado de la API. Incluye registro, inicio de sesión, panel del técnico y cierre de sesión.
+Aplicación **React + Vite** (módulos ES) del proyecto Presupuestando. La portada muestra el nombre del proyecto y consulta el estado de la API. Incluye registro, inicio de sesión, panel del técnico, presupuestos, tickets con cámara o galería y cierre de sesión.
 
 ## Arrancar en desarrollo
 
@@ -25,7 +25,9 @@ Abre `http://localhost:5173`. Vite redirige las llamadas `/api` al backend de `s
 | `/` | Portada con el estado de la API |
 | `/login` | Inicio de sesión |
 | `/registro` | Creación de cuenta |
-| `/panel` | Datos del técnico autenticado |
+| `/panel` | Datos del técnico autenticado y sus presupuestos |
+| `/nuevo-presupuesto` | Formulario de presupuesto |
+| `/tickets` | Subida y listado de tickets |
 
 Una ruta desconocida redirige a `/`.
 
@@ -49,6 +51,18 @@ Llama a `GET /api/health` y muestra uno de estos textos:
   recargar la página: `401` al iniciar sesión, `409` por email duplicado y `400`
   por campos no válidos.
 - `/panel` consulta `GET /api/auth/me`; si responde `401`, redirige a `/login`.
+
+## Tickets
+
+- `/tickets` usa un `<input type="file">` con
+  `accept="image/jpeg,image/png,image/webp"` y sin `capture`, para que el móvil
+  ofrezca cámara o galería.
+- Antes de subir, `src/utils/compressImage.js` redimensiona con `<canvas>` y
+  exporta JPEG hasta dejarlo por debajo de 500 KB.
+- `src/api/tickets.js` reutiliza la instancia de Axios con
+  `withCredentials: true` y `X-Requested-With: XMLHttpRequest`.
+- El listado muestra miniatura, fecha y un botón de borrado de al menos 44 px.
+- Si el servidor responde `401`, la pantalla redirige a `/login`.
 
 Los estilos son CSS nativo *mobile-first* con variables declaradas en
 `src/index.css`; no se usa ningún framework de CSS.

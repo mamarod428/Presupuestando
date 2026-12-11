@@ -57,3 +57,4 @@ Las comprobaciones: `npm run lint` y `npm test` en cada carpeta.
 - Propuesta final: [docs/PROPUESTA.md](docs/PROPUESTA.md)
 - Documentos de las fases: [docs/propuesta/](docs/propuesta/)
 - Ficha de seguimiento: [Ficha de seguimiento](docs/SEGUIMIENTO.md)
+- Despliegue en Render y Vercel: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)
