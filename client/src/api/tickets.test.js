@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './client.js'
-import { eliminarTicket, listarTickets, subirTicket } from './tickets.js'
+import {
+  actualizarPresupuestoTicket,
+  eliminarTicket,
+  listarTickets,
+  subirTicket,
+} from './tickets.js'
 
 vi.mock('./client.js', () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
   },
 }))
@@ -49,5 +55,46 @@ describe('API de tickets', () => {
     await eliminarTicket('t1')
 
     expect(api.delete).toHaveBeenCalledWith('/tickets/t1')
+  })
+
+  it('obtiene el detalle de un presupuesto', async () => {
+    api.get.mockResolvedValue({
+      data: { presupuesto: { id: 'p1' }, tickets: [{ id: 't1' }] },
+    })
+    const { obtenerPresupuesto } = await import('./presupuestos.js')
+
+    await expect(obtenerPresupuesto('p1')).resolves.toEqual({
+      presupuesto: { id: 'p1' },
+      tickets: [{ id: 't1' }],
+    })
+    expect(api.get).toHaveBeenCalledWith('/presupuestos/p1')
+  })
+
+  it('actualiza la vinculación de un ticket con un presupuesto', async () => {
+    api.patch.mockResolvedValue({
+      data: { ticket: { id: 't1', presupuesto_id: 'p1' } },
+    })
+
+    await expect(actualizarPresupuestoTicket('t1', 'p1')).resolves.toEqual({
+      id: 't1',
+      presupuesto_id: 'p1',
+    })
+    expect(api.patch).toHaveBeenCalledWith('/tickets/t1', {
+      presupuesto_id: 'p1',
+    })
+  })
+
+  it('desvincula un ticket enviando null', async () => {
+    api.patch.mockResolvedValue({
+      data: { ticket: { id: 't1', presupuesto_id: null } },
+    })
+
+    await expect(actualizarPresupuestoTicket('t1', null)).resolves.toEqual({
+      id: 't1',
+      presupuesto_id: null,
+    })
+    expect(api.patch).toHaveBeenCalledWith('/tickets/t1', {
+      presupuesto_id: null,
+    })
   })
 })

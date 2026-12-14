@@ -6,8 +6,7 @@ import { deleteTicketImage, uploadTicketImage } from '../services/cloudinary.js'
 import { MAX_TICKETS_RESPUESTA } from '../tickets/config.js'
 import { detectImageType } from '../tickets/imageSignature.js'
 import { ticketImageUpload } from '../tickets/upload.js'
-
-const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/
+import { OBJECT_ID_PATTERN } from '../utils/objectId.js'
 
 export const ticketsRouter = Router()
 
@@ -124,6 +123,62 @@ ticketsRouter.get('/', async (request, response, next) => {
     return response
       .status(200)
       .json({ tickets: tickets.map(toPublicTicket) })
+  } catch (error) {
+    return next(error)
+  }
+})
+
+ticketsRouter.patch('/:id', async (request, response, next) => {
+  const ticketId =
+    typeof request.params.id === 'string' ? request.params.id.trim() : ''
+
+  if (!OBJECT_ID_PATTERN.test(ticketId)) {
+    return response.status(400).json({ error: 'El ticket no es válido' })
+  }
+
+  const cuerpo = request.body
+
+  if (
+    !cuerpo ||
+    typeof cuerpo !== 'object' ||
+    Array.isArray(cuerpo) ||
+    Object.keys(cuerpo).length !== 1 ||
+    !Object.hasOwn(cuerpo, 'presupuesto_id')
+  ) {
+    return response.status(400).json({ error: 'Solicitud no válida' })
+  }
+
+  const { presupuestoId, invalido } = parsePresupuestoId(
+    cuerpo.presupuesto_id,
+  )
+
+  if (invalido) {
+    return response.status(400).json({ error: 'El presupuesto no es válido' })
+  }
+
+  try {
+    if (presupuestoId) {
+      const presupuestoDelUsuario = await Presupuesto.exists({
+        _id: presupuestoId,
+        usuario_id: request.usuario.id,
+      })
+
+      if (!presupuestoDelUsuario) {
+        return response.status(404).json({ error: 'Presupuesto no encontrado' })
+      }
+    }
+
+    const ticket = await Ticket.findOneAndUpdate(
+      { _id: ticketId, usuario_id: request.usuario.id },
+      { $set: { presupuesto_id: presupuestoId } },
+      { new: true, runValidators: true },
+    )
+
+    if (!ticket) {
+      return response.status(404).json({ error: 'Ticket no encontrado' })
+    }
+
+    return response.status(200).json({ ticket: toPublicTicket(ticket) })
   } catch (error) {
     return next(error)
   }

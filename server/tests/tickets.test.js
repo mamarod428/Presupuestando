@@ -50,6 +50,7 @@ vi.mock('../src/models/Ticket.js', async (importOriginal) => {
       create: vi.fn(),
       find: vi.fn(),
       findOne: vi.fn(),
+      findOneAndUpdate: vi.fn(),
       deleteOne: vi.fn(),
     },
   }
@@ -131,6 +132,37 @@ function deleteTicket(id = TICKET_ID, usuarioId = USUARIO_ID) {
     .set('Cookie', cookieDe(usuarioId))
 }
 
+function patchTicket({
+  id = TICKET_ID,
+  cuerpo = { presupuesto_id: PRESUPUESTO_ID },
+  csrf = true,
+  cookie = true,
+  usuarioId = USUARIO_ID,
+} = {}) {
+  let solicitud = request(app).patch(`/api/tickets/${id}`)
+
+  if (csrf) {
+    solicitud = solicitud.set('X-Requested-With', 'XMLHttpRequest')
+  }
+
+  if (cookie) {
+    solicitud = solicitud.set('Cookie', cookieDe(usuarioId))
+  }
+
+  return solicitud.send(cuerpo)
+}
+
+function ticketPublico(presupuestoId = null) {
+  return {
+    _id: TICKET_ID,
+    usuario_id: USUARIO_ID,
+    presupuesto_id: presupuestoId,
+    url_imagen: IMAGE_URL,
+    cloudinary_public_id: PUBLIC_ID,
+    fecha_subida: new Date(FECHA_SUBIDA),
+  }
+}
+
 function mockTicketList(tickets) {
   const findChain = {
     sort: vi.fn().mockReturnThis(),
@@ -176,6 +208,7 @@ beforeEach(() => {
     ...datos,
   }))
   Ticket.deleteOne.mockResolvedValue({ deletedCount: 1 })
+  Ticket.findOneAndUpdate.mockImplementation(async () => ticketPublico())
 })
 
 afterEach(() => {
@@ -408,6 +441,131 @@ describe('GET /api/tickets', () => {
     expect(response.status).toBe(401)
     expect(response.body.error).toBe('No autenticado')
     expect(Ticket.find).not.toHaveBeenCalled()
+  })
+})
+
+describe('PATCH /api/tickets/:id', () => {
+  it('vincula un ticket propio a un presupuesto propio', async () => {
+    Ticket.findOneAndUpdate.mockResolvedValue(ticketPublico(PRESUPUESTO_ID))
+
+    const response = await patchTicket()
+
+    expect(response.status).toBe(200)
+    expect(Presupuesto.exists).toHaveBeenCalledWith({
+      _id: PRESUPUESTO_ID,
+      usuario_id: USUARIO_ID,
+    })
+    expect(Ticket.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: TICKET_ID, usuario_id: USUARIO_ID },
+      { $set: { presupuesto_id: PRESUPUESTO_ID } },
+      { new: true, runValidators: true },
+    )
+    expect(response.body.ticket).toEqual({
+      id: TICKET_ID,
+      usuario_id: USUARIO_ID,
+      presupuesto_id: PRESUPUESTO_ID,
+      url_imagen: IMAGE_URL,
+      fecha_subida: FECHA_SUBIDA,
+    })
+    expect(response.body.ticket.cloudinary_public_id).toBeUndefined()
+  })
+
+  it('desvincula un ticket enviando presupuesto_id null', async () => {
+    const response = await patchTicket({ cuerpo: { presupuesto_id: null } })
+
+    expect(response.status).toBe(200)
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
+    expect(Ticket.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: TICKET_ID, usuario_id: USUARIO_ID },
+      { $set: { presupuesto_id: null } },
+      { new: true, runValidators: true },
+    )
+    expect(response.body.ticket.presupuesto_id).toBeNull()
+  })
+
+  it('devuelve 400 si el id del ticket no es un ObjectId', async () => {
+    const response = await patchTicket({ id: 'no-es-un-id' })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('El ticket no es válido')
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 400 si falta presupuesto_id', async () => {
+    const response = await patchTicket({ cuerpo: {} })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('Solicitud no válida')
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 400 si el cuerpo incluye campos no permitidos', async () => {
+    const response = await patchTicket({
+      cuerpo: {
+        presupuesto_id: null,
+        usuario_id: OTRO_USUARIO_ID,
+      },
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('Solicitud no válida')
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 400 si presupuesto_id no es un ObjectId', async () => {
+    const response = await patchTicket({
+      cuerpo: { presupuesto_id: 'no-es-un-id' },
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('El presupuesto no es válido')
+    expect(Presupuesto.exists).not.toHaveBeenCalled()
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 404 si el ticket no existe o es de otro usuario', async () => {
+    Ticket.findOneAndUpdate.mockResolvedValue(null)
+
+    const response = await patchTicket({ usuarioId: OTRO_USUARIO_ID })
+
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('Ticket no encontrado')
+    expect(Ticket.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: TICKET_ID, usuario_id: OTRO_USUARIO_ID },
+      { $set: { presupuesto_id: PRESUPUESTO_ID } },
+      { new: true, runValidators: true },
+    )
+  })
+
+  it('devuelve 404 si el presupuesto no existe o es de otro usuario', async () => {
+    Presupuesto.exists.mockResolvedValue(false)
+
+    const response = await patchTicket({ usuarioId: OTRO_USUARIO_ID })
+
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('Presupuesto no encontrado')
+    expect(Presupuesto.exists).toHaveBeenCalledWith({
+      _id: PRESUPUESTO_ID,
+      usuario_id: OTRO_USUARIO_ID,
+    })
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 401 sin cookie de sesión', async () => {
+    const response = await patchTicket({ cookie: false })
+
+    expect(response.status).toBe(401)
+    expect(response.body.error).toBe('No autenticado')
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 403 sin la cabecera CSRF', async () => {
+    const response = await patchTicket({ csrf: false })
+
+    expect(response.status).toBe(403)
+    expect(response.body.error).toBe('Solicitud no permitida')
+    expect(Ticket.findOneAndUpdate).not.toHaveBeenCalled()
   })
 })
 

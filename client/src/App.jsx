@@ -3,6 +3,7 @@ import './App.css'
 import './styles/auth.css'
 import './styles/presupuestos.css'
 import './styles/tickets.css'
+import DetallePresupuestoPage from './pages/DetallePresupuestoPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import NuevoPresupuestoPage from './pages/NuevoPresupuestoPage.jsx'
 import PanelPage from './pages/PanelPage.jsx'
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/registro" element={<RegisterPage />} />
       <Route path="/panel" element={<PanelPage />} />
+      <Route path="/presupuestos/:id" element={<DetallePresupuestoPage />} />
       <Route path="/nuevo-presupuesto" element={<NuevoPresupuestoPage />} />
       <Route path="/tickets" element={<TicketsPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

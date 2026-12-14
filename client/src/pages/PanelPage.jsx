@@ -168,26 +168,32 @@ export default function PanelPage() {
           {presupuestos !== null && presupuestos.length > 0 ? (
             <ul className="panel-lista">
               {presupuestos.map((presupuesto) => (
-                <li key={presupuesto.id} className="presupuesto-item">
-                  <div className="presupuesto-item-cabecera">
-                    <p className="presupuesto-cliente">
-                      {presupuesto.cliente_nombre}
+                <li key={presupuesto.id}>
+                  <Link
+                    className="presupuesto-item presupuesto-item-enlace"
+                    to={`/presupuestos/${presupuesto.id}`}
+                    aria-label={`Ver presupuesto de ${presupuesto.cliente_nombre}`}
+                  >
+                    <div className="presupuesto-item-cabecera">
+                      <p className="presupuesto-cliente">
+                        {presupuesto.cliente_nombre}
+                      </p>
+                      <span className={`estado estado-${presupuesto.estado}`}>
+                        {presupuesto.estado}
+                      </span>
+                    </div>
+                    <p className="presupuesto-fecha">
+                      {formatearFecha(presupuesto.fecha_creacion)}
                     </p>
-                    <span className={`estado estado-${presupuesto.estado}`}>
-                      {presupuesto.estado}
-                    </span>
-                  </div>
-                  <p className="presupuesto-fecha">
-                    {formatearFecha(presupuesto.fecha_creacion)}
-                  </p>
-                  <div className="presupuesto-pie">
-                    <span className="presupuesto-conceptos">
-                      {presupuesto.conceptos.length} conceptos
-                    </span>
-                    <p className="presupuesto-total">
-                      {formatearEuros(presupuesto.total_centimos)}
-                    </p>
-                  </div>
+                    <div className="presupuesto-pie">
+                      <span className="presupuesto-conceptos">
+                        {presupuesto.conceptos.length} conceptos
+                      </span>
+                      <p className="presupuesto-total">
+                        {formatearEuros(presupuesto.total_centimos)}
+                      </p>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
