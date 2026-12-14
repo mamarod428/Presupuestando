@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getMe, logout } from '../api/auth.js'
 import { listarPresupuestos } from '../api/presupuestos.js'
 import { formatearEuros } from '../utils/euros.js'
+import { formatearFecha } from '../utils/fechas.js'
 
 const CARGANDO = 'Comprobando tu sesión…'
 const ERROR_CARGA = 'No se ha podido cargar tu sesión. Inténtalo de nuevo.'
@@ -10,14 +11,6 @@ const ERROR_SALIDA = 'No se ha podido cerrar la sesión. Inténtalo de nuevo.'
 const ERROR_PRESUPUESTOS =
   'No se han podido cargar tus presupuestos. Inténtalo de nuevo.'
 const VACIO = 'Todavía no tienes presupuestos.'
-
-function formatearFecha(fecha) {
-  return new Date(fecha).toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
 
 export default function PanelPage() {
   const navigate = useNavigate()
@@ -112,14 +105,19 @@ export default function PanelPage() {
       <section className="auth-card panel" aria-labelledby="panel-titulo">
         <div className="panel-encabezado">
           <h1 id="panel-titulo">Hola, {usuario.nombre_fiscal}</h1>
-          <button
-            type="button"
-            className="boton-secundario boton-cerrar-sesion"
-            onClick={cerrarSesion}
-            disabled={saliendo}
-          >
-            {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
-          </button>
+          <div className="panel-acciones">
+            <Link className="boton boton-secundario" to="/tickets">
+              Tickets
+            </Link>
+            <button
+              type="button"
+              className="boton-secundario boton-cerrar-sesion"
+              onClick={cerrarSesion}
+              disabled={saliendo}
+            >
+              {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
+            </button>
+          </div>
         </div>
 
         {error ? (
