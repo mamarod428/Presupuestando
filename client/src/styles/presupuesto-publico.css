@@ -1,0 +1,136 @@
+/* Vista pública de solo lectura (RF-04) y botón de WhatsApp (RF-05). */
+
+.auth-card.presupuesto-publico {
+  max-width: 42rem;
+}
+
+.publico-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.publico-encabezado-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.publico-cliente {
+  margin: 0;
+  color: var(--color-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.publico-caducidad {
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.publico-tecnico {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.85rem;
+  background-color: #f8fafc;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.publico-tecnico dt {
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.publico-tecnico dd {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.publico-tecnico dd:last-child {
+  margin-bottom: 0;
+}
+
+.publico-conceptos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.publico-concepto {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: #fbfcfd;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+}
+
+.publico-concepto-descripcion {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.publico-concepto-cantidad {
+  margin: 0.2rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.publico-concepto-importe {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.publico-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.85rem;
+  background-color: #f8fafc;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+  font-size: 1.05rem;
+}
+
+.publico-total strong {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+
+/* Botón de compartir: hermano del enlace de la tarjeta, nunca dentro. */
+.panel-whatsapp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.auth button.boton-whatsapp {
+  width: 100%;
+  min-height: 44px;
+  gap: 0.5rem;
+  border-color: #128c7e;
+  background-color: #128c7e;
+}
+
+.auth button.boton-whatsapp:hover:not(:disabled) {
+  background-color: #0f766e;
+}
