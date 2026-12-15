@@ -71,6 +71,18 @@ const presupuestoSchema = new mongoose.Schema(
       required: true,
       default: 'borrador',
     },
+    // Hash SHA-256 del token del enlace público. Sin `default: null`: el
+    // campo ausente queda fuera del índice `sparse` y no colisiona entre
+    // presupuestos sin enlace. `select: false` lo excluye de las consultas.
+    token_acceso_hash: {
+      type: String,
+      select: false,
+      maxlength: 64,
+    },
+    // Caducidad del enlace público; solo existe cuando hay enlace.
+    expira_en: {
+      type: Date,
+    },
     fecha_creacion: {
       type: Date,
       required: true,
@@ -86,6 +98,13 @@ const presupuestoSchema = new mongoose.Schema(
 // Sirve al listado filtrado por propietario y ordenado por fecha descendente.
 presupuestoSchema.index({ usuario_id: 1, fecha_creacion: -1 })
 
+// Lookup del enlace público por hash. `sparse`: los documentos sin campo no
+// entran en el índice, así el `unique` no colisiona entre ellos.
+presupuestoSchema.index(
+  { token_acceso_hash: 1 },
+  { unique: true, sparse: true },
+)
+
 export const Presupuesto =
   mongoose.models.Presupuesto ||
   mongoose.model('Presupuesto', presupuestoSchema)
@@ -100,5 +119,20 @@ export function toPublicPresupuesto(presupuesto) {
     total_centimos: presupuesto.total_centimos,
     estado: presupuesto.estado,
     fecha_creacion: presupuesto.fecha_creacion,
+  }
+}
+
+// Whitelist para la ruta pública (sin sesión): solo lo que el cliente necesita
+// ver. Nunca `usuario_id`, `cliente_telefono`, el hash del token ni datos del
+// técnico (nombre y teléfono viajan en su propio campo `tecnico`).
+export function toPublicPresupuestoPublica(presupuesto) {
+  return {
+    id: String(presupuesto._id ?? presupuesto.id),
+    cliente_nombre: presupuesto.cliente_nombre,
+    conceptos: presupuesto.conceptos,
+    total_centimos: presupuesto.total_centimos,
+    estado: presupuesto.estado,
+    fecha_creacion: presupuesto.fecha_creacion,
+    expira_en: presupuesto.expira_en,
   }
 }

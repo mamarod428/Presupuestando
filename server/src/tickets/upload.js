@@ -30,8 +30,8 @@ export function ticketImageUpload(request, response, next) {
         })
       }
 
-      // Con fields: 1 y parts: 2, un campo extra como usuario_id se corta aquí
-      // con 400 antes de llegar al handler de la ruta.
+      // Con fields: 1 y parts: 2 se cortan los campos de más. El handler
+      // rechaza además cualquier campo que no sea presupuesto_id.
       return response.status(400).json({ error: 'Solicitud de subida no válida' })
     }
 

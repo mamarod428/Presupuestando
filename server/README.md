@@ -30,7 +30,10 @@ Variables de entorno (ver `.env.example`):
 | `PORT` | `3000` | Puerto HTTP de la API. |
 | `MONGODB_URI` | — | Cadena de conexión de MongoDB. Sin ella, `/api/health` responde `503`. |
 | `JWT_SECRET` | — | Secreto para firmar los JWT. **Mínimo 32 caracteres.** |
-| `CLIENT_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos para peticiones que cambian estado, separados por coma. |
+| `CLIENT_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos para peticiones que cambian estado, separados por coma. En producción, la URL de Vercel. |
+| `CLOUDINARY_CLOUD_NAME` | — | Cloud name de Cloudinary. |
+| `CLOUDINARY_API_KEY` | — | API key de Cloudinary. |
+| `CLOUDINARY_API_SECRET` | — | API secret de Cloudinary. |
 
 Genera un `JWT_SECRET` seguro con:
 
@@ -69,6 +72,43 @@ La sesión viaja en la cookie `presupuestando_session`:
 - `Secure`: solo con `NODE_ENV=production` y HTTPS.
 - `Path=/` y duración de 2 horas.
 
+### Presupuestos
+
+Todas las rutas exigen sesión. El propietario sale siempre de la cookie.
+
+| Método y ruta | Cuerpo | Éxito | Errores |
+|---|---|---|---|
+| `POST /api/presupuestos` | `{ cliente_nombre, cliente_telefono, conceptos }` | `201 { presupuesto }` | `400` datos inválidos, `401` sin sesión, `403` CSRF |
+| `GET /api/presupuestos` | — | `200 { presupuestos }` | `401` sin sesión |
+| `GET /api/presupuestos/:id` | — | `200 { presupuesto, tickets }` | `400` id inválido, `401` sin sesión, `404` presupuesto ajeno o inexistente |
+
+`GET /api/presupuestos/:id` devuelve el detalle privado: el presupuesto con
+`toPublicPresupuesto` y sus tickets asociados con `toPublicTicket`. Los tickets
+se consultan también por `usuario_id` de la sesión (defensa en profundidad).
+
+### Tickets
+
+Todas las rutas exigen sesión. El propietario sale siempre de la cookie, nunca
+del cuerpo de la petición.
+
+| Método y ruta | Cuerpo | Éxito | Errores |
+|---|---|---|---|
+| `POST /api/tickets` | `multipart/form-data` con `imagen` y `presupuesto_id` opcional | `201 { ticket }` | `400` datos o presupuesto inválidos, `401` sin sesión, `403` CSRF, `413` imagen > 5 MB, `502` Cloudinary |
+| `GET /api/tickets` | — | `200 { tickets }` | `401` sin sesión |
+| `PATCH /api/tickets/:id` | `{ presupuesto_id: "<id>" \| null }` | `200 { ticket }` | `400` id o cuerpo inválido, `401` sin sesión, `403` CSRF, `404` ticket/presupuesto ajeno o inexistente |
+| `DELETE /api/tickets/:id` | — | `204` | `400` id inválido, `401` sin sesión, `403` CSRF, `404` ticket ajeno o inexistente, `502` Cloudinary |
+
+`ticket` contiene `{ id, usuario_id, presupuesto_id, url_imagen, fecha_subida }`.
+`presupuesto_id` puede ser `null`. El `cloudinary_public_id` es interno y no se
+devuelve al cliente. Al borrar se elimina primero la imagen de Cloudinary y
+después el documento de MongoDB.
+
+`PATCH /api/tickets/:id` solo acepta `presupuesto_id`: un id de un presupuesto
+propio para vincular, o `null` para desvincular. El ticket debe pertenecer al
+técnico de la sesión; si el ticket o el presupuesto son ajenos o no existen, se
+responde `404` sin revelar cuál de los dos falla. No se pueden enviar otros
+campos (anti *mass assignment*).
+
 ### CSRF
 
 Todas las peticiones `POST`, `PUT`, `PATCH` y `DELETE` deben enviar la cabecera:
@@ -94,10 +134,12 @@ npm run lint   # ESLint (flat config)
 npm test       # Vitest + Supertest
 ```
 
-Las pruebas mockean el modelo `Usuario` y `db.js`, por lo que no necesitan una
-conexión real a MongoDB. Las pruebas de autenticación comprueban registro,
-validación, duplicado, login correcto e incorrecto, límite de intentos, cookie,
-`/me` y logout.
+Las pruebas mockean los modelos y `db.js`, por lo que no necesitan una conexión
+real a MongoDB ni a Cloudinary. Cubren autenticación, presupuestos y tickets:
+subida, listado por propietario, detalle privado con tickets asociados,
+vinculación y desvinculación, borrado con `cloudinary_public_id`, presupuesto
+opcional y errores de sesión, CSRF, ids inválidos, recursos ajenos (`404`),
+tamaño y servicios externos.
 
 ## Estructura
 
@@ -107,22 +149,15 @@ server/
 │   ├── app.js                 # createApp(): Express, middlewares y rutas (sin listen)
 │   ├── server.js              # punto de entrada: valida JWT_SECRET, escucha y conecta
 │   ├── db.js                  # conexión y estado de Mongoose
-│   ├── auth/
-│   │   ├── loginLimiter.js    # límite de intentos de login
-│   │   ├── password.js        # bcrypt
-│   │   ├── token.js           # JWT y cookie de sesión
-│   │   └── validation.js      # esquemas zod
-│   ├── middleware/
-│   │   ├── csrf.js
-│   │   └── requireAuth.js
-│   ├── models/
-│   │   └── Usuario.js
-│   └── routes/
-│       └── auth.js
-├── tests/
-│   ├── auth.test.js
-│   ├── health.test.js
-│   └── setup.js
+│   ├── auth/                  # bcrypt, JWT, validación y límite de login
+│   ├── middleware/            # csrf y requireAuth
+│   ├── models/                # Usuario, Presupuesto y Ticket
+│   ├── presupuestos/          # config y validación de presupuestos
+│   ├── routes/                # auth, presupuestos y tickets
+│   ├── services/              # Cloudinary
+│   ├── tickets/              # config, firma de imagen y subida
+│   └── utils/objectId.js      # patrón compartido de ObjectId
+├── tests/                     # auth, health, presupuestos, tickets y setup
 ├── vitest.config.js
 └── eslint.config.js
 ```

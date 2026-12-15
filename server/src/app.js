@@ -11,6 +11,13 @@ export function createApp() {
   const app = express()
 
   app.disable('x-powered-by')
+
+  // Render termina TLS en un único proxy delante de la API. Sin esto, el
+  // limitador de login vería la IP del proxy y no la del cliente.
+  if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1)
+  }
+
   app.use(helmet())
   app.use(express.json({ limit: '10kb' }))
   app.use(cookieParser())

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.js'
 import { AUTH_COOKIE_NAME, signAuthToken } from '../src/auth/token.js'
 import { Presupuesto } from '../src/models/Presupuesto.js'
+import { Ticket } from '../src/models/Ticket.js'
 import { Usuario } from '../src/models/Usuario.js'
 import { MAX_PRESUPUESTOS_RESPUESTA } from '../src/presupuestos/config.js'
 
@@ -25,6 +26,18 @@ vi.mock('../src/models/Presupuesto.js', async (importOriginal) => {
     Presupuesto: {
       create: vi.fn(),
       find: vi.fn(),
+      findOne: vi.fn(),
+    },
+  }
+})
+
+vi.mock('../src/models/Ticket.js', async (importOriginal) => {
+  const actual = await importOriginal()
+
+  return {
+    ...actual,
+    Ticket: {
+      find: vi.fn(),
     },
   }
 })
@@ -32,6 +45,11 @@ vi.mock('../src/models/Presupuesto.js', async (importOriginal) => {
 const USUARIO_ID = '507f1f77bcf86cd799439011'
 const OTRO_USUARIO_ID = '507f1f77bcf86cd799439099'
 const PRESUPUESTO_ID = '507f1f77bcf86cd799439012'
+const TICKET_ID = '507f1f77bcf86cd799439013'
+const IMAGE_URL =
+  'https://res.cloudinary.com/demo/image/upload/v1/presupuestando/tickets/ticket.jpg'
+const PUBLIC_ID = 'presupuestando/tickets/ticket'
+const FECHA_SUBIDA = '2026-12-06T10:00:00.000Z'
 
 const presupuestoValido = {
   cliente_nombre: 'Cliente Ejemplo',
@@ -60,6 +78,29 @@ function postPresupuestos(cuerpo, usuarioId = USUARIO_ID) {
 
 function getPresupuestos(usuarioId = USUARIO_ID) {
   return request(app).get('/api/presupuestos').set('Cookie', cookieDe(usuarioId))
+}
+
+function getDetallePresupuesto(id, usuarioId = USUARIO_ID) {
+  return request(app)
+    .get(`/api/presupuestos/${id}`)
+    .set('Cookie', cookieDe(usuarioId))
+}
+
+function mockFindOne(presupuesto) {
+  Presupuesto.findOne.mockReturnValue({
+    lean: vi.fn().mockResolvedValue(presupuesto),
+  })
+}
+
+function mockTicketFind(tickets) {
+  const findChain = {
+    sort: vi.fn().mockReturnThis(),
+    lean: vi.fn().mockResolvedValue(tickets),
+  }
+
+  Ticket.find.mockReturnValue(findChain)
+
+  return findChain
 }
 
 beforeEach(() => {
@@ -232,5 +273,103 @@ describe('GET /api/presupuestos', () => {
     expect(response.status).toBe(401)
     expect(response.body.error).toBe('No autenticado')
     expect(Presupuesto.find).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/presupuestos/:id', () => {
+  it('devuelve 200 con el presupuesto y sus tickets públicos del técnico', async () => {
+    mockFindOne({
+      _id: PRESUPUESTO_ID,
+      usuario_id: USUARIO_ID,
+      ...presupuestoValido,
+      total_centimos: TOTAL_ESPERADO,
+      estado: 'borrador',
+      fecha_creacion: new Date('2026-12-08T12:00:00Z'),
+    })
+
+    const findChain = mockTicketFind([
+      {
+        _id: TICKET_ID,
+        usuario_id: USUARIO_ID,
+        presupuesto_id: PRESUPUESTO_ID,
+        url_imagen: IMAGE_URL,
+        cloudinary_public_id: PUBLIC_ID,
+        fecha_subida: new Date(FECHA_SUBIDA),
+      },
+    ])
+
+    const response = await getDetallePresupuesto(PRESUPUESTO_ID)
+
+    expect(response.status).toBe(200)
+    expect(Presupuesto.findOne).toHaveBeenCalledWith({
+      _id: PRESUPUESTO_ID,
+      usuario_id: USUARIO_ID,
+    })
+    expect(Ticket.find).toHaveBeenCalledWith({
+      presupuesto_id: PRESUPUESTO_ID,
+      usuario_id: USUARIO_ID,
+    })
+    expect(findChain.sort).toHaveBeenCalledWith({ fecha_subida: -1 })
+
+    expect(response.body.presupuesto.id).toBe(PRESUPUESTO_ID)
+    expect(response.body.presupuesto.total_centimos).toBe(TOTAL_ESPERADO)
+    expect(response.body.presupuesto._id).toBeUndefined()
+    expect(response.body.tickets).toEqual([
+      {
+        id: TICKET_ID,
+        usuario_id: USUARIO_ID,
+        presupuesto_id: PRESUPUESTO_ID,
+        url_imagen: IMAGE_URL,
+        fecha_subida: FECHA_SUBIDA,
+      },
+    ])
+    expect(response.body.tickets[0].cloudinary_public_id).toBeUndefined()
+  })
+
+  it('devuelve 400 si el id no es un ObjectId', async () => {
+    const response = await getDetallePresupuesto('no-es-un-id')
+
+    expect(response.status).toBe(400)
+    expect(response.body.error).toBe('El presupuesto no es válido')
+    expect(Presupuesto.findOne).not.toHaveBeenCalled()
+    expect(Ticket.find).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 404 si el presupuesto no existe', async () => {
+    mockFindOne(null)
+
+    const response = await getDetallePresupuesto(PRESUPUESTO_ID)
+
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('Presupuesto no encontrado')
+    expect(Ticket.find).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 404 si el presupuesto es de otro usuario', async () => {
+    mockFindOne(null)
+
+    const response = await getDetallePresupuesto(
+      PRESUPUESTO_ID,
+      OTRO_USUARIO_ID,
+    )
+
+    expect(response.status).toBe(404)
+    expect(response.body.error).toBe('Presupuesto no encontrado')
+    expect(Presupuesto.findOne).toHaveBeenCalledWith({
+      _id: PRESUPUESTO_ID,
+      usuario_id: OTRO_USUARIO_ID,
+    })
+    expect(Ticket.find).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 401 sin cookie de sesión', async () => {
+    const response = await request(app).get(
+      `/api/presupuestos/${PRESUPUESTO_ID}`,
+    )
+
+    expect(response.status).toBe(401)
+    expect(response.body.error).toBe('No autenticado')
+    expect(Presupuesto.findOne).not.toHaveBeenCalled()
+    expect(Ticket.find).not.toHaveBeenCalled()
   })
 })

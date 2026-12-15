@@ -83,12 +83,22 @@ No mostrar la idea del equipo hasta terminar las preguntas sobre el proceso actu
 **Plantilla anonimizada para completar tras las entrevistas** —no rellenar con estimaciones ni respuestas inventadas:
 
 | Código | Perfil general (sin nombre/empresa) | Fecha | Proceso/herramientas descritos | Tiempo declarado (si lo recuerda) | Problema o evidencia concreta | Contraejemplo / qué funciona hoy |
-|---|---|---|---|---|---|---|
-| P-01 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **P-01** | Autónomo de oficios (baja afinidad digital) | Nov 2026 | Escribe el trabajo a mano en papel o se lo dicta a su hijo para que genere el presupuesto en FactuSOL (ordenador). | No recuerda tiempo exacto; indica retrasos frecuentes hasta poder sentarse con su hijo. | Los retrasos provocan malestar en clientes y riesgo de perder trabajos. Pierde tickets físicos ocasionalmente y le incomoda recibir facturas de proveedores por email. | Escribir a mano en papel le resulta rápido; delegar en un familiar le evita enfrentarse al software de escritorio. |
 | P-02 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
 | P-03 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
 | P-04 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
 | P-05 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+
+#### Evidencia exploratoria inicial (`N = 1`, muestra en curso)
+
+* **Cita textual anonimizada (`P-01`):**
+  > *"Suelo tener que pedirle un rato a mi hijo que sabe más de informática para que abra FactuSOL y me genere un presupuesto en base a lo que le voy dictando o incluso le escribo en qué consiste el trabajo en un papel porque yo prefiero escribir a mano que en un ordenador, y a veces tardo tanto en poder hacerlo que los clientes se mosquean y pueden buscar a otro (...). La aplicación tendría que ser más fácil que yo pedirle a mi hijo que me lo haga él."*
+* **Hallazgo adicional (`P-01`):** Indica que, además de perder algún ticket físico, recibe gran parte de las facturas de proveedores por correo electrónico y también depende de terceros para gestionarlas.
+* **Interpretación y decisiones de diseño aplicadas (pendiente de contrastar con `P-02` a `P-05`):**
+  1. **Barrera de entrada mínima (`RF-01`, `RF-02`, `RF-03`):** Interfaz *mobile-first* en CSS nativo con pocos campos, botones táctiles amplios (≥ 44 px) y mensajes de error en lenguaje cotidiano sin tecnicismos.
+  2. **Subida flexible de justificantes (`RF-06`):** El formulario de tickets permitirá tanto captura directa con cámara (`capture="environment"`) como selección de archivo/captura desde la galería del móvil, facilitando archivar pantallazos de facturas recibidas por email sin añadir integración de correo electrónico al MVP.
+  3. **Control de latencia (`R-04`):** Mantener estados de carga claros y reintento ante el arranque en frío del servidor para no penalizar la rapidez percibida.
 
 Antes de publicar el resumen, quitar nombres, teléfonos, ubicaciones precisas, datos de clientes y cualquier dato fiscal. Indicar el número real de entrevistas, fechas, método de selección, patrones y desacuerdos; no extrapolar porcentajes de una muestra pequeña.
 
