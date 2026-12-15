@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
+import { MessageCircle } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getMe, logout } from '../api/auth.js'
-import { listarPresupuestos } from '../api/presupuestos.js'
+import {
+  generarEnlacePublico,
+  listarPresupuestos,
+} from '../api/presupuestos.js'
 import { formatearEuros } from '../utils/euros.js'
 import { formatearFecha } from '../utils/fechas.js'
 
@@ -10,6 +14,8 @@ const ERROR_CARGA = 'No se ha podido cargar tu sesión. Inténtalo de nuevo.'
 const ERROR_SALIDA = 'No se ha podido cerrar la sesión. Inténtalo de nuevo.'
 const ERROR_PRESUPUESTOS =
   'No se han podido cargar tus presupuestos. Inténtalo de nuevo.'
+const ERROR_ENLACE =
+  'No se ha podido generar el enlace. Inténtalo de nuevo.'
 const VACIO = 'Todavía no tienes presupuestos.'
 
 export default function PanelPage() {
@@ -20,6 +26,8 @@ export default function PanelPage() {
   const [saliendo, setSaliendo] = useState(false)
   const [presupuestos, setPresupuestos] = useState(null)
   const [errorPresupuestos, setErrorPresupuestos] = useState('')
+  const [generandoId, setGenerandoId] = useState(null)
+  const [errorEnlace, setErrorEnlace] = useState('')
 
   useEffect(() => {
     let activo = true
@@ -62,6 +70,28 @@ export default function PanelPage() {
       activo = false
     }
   }, [navigate])
+
+  const compartirPorWhatsApp = async (presupuesto) => {
+    setGenerandoId(presupuesto.id)
+    setErrorEnlace('')
+
+    try {
+      const { url_publica: urlPublica } = await generarEnlacePublico(
+        presupuesto.id,
+      )
+      const mensaje = `Hola ${presupuesto.cliente_nombre}, aquí tienes tu presupuesto (${formatearEuros(presupuesto.total_centimos)}): ${urlPublica}`
+
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(mensaje)}`,
+        '_blank',
+        'noopener,noreferrer',
+      )
+    } catch {
+      setErrorEnlace(ERROR_ENLACE)
+    } finally {
+      setGenerandoId(null)
+    }
+  }
 
   const cerrarSesion = async () => {
     setSaliendo(true)
@@ -155,6 +185,12 @@ export default function PanelPage() {
             </p>
           ) : null}
 
+          {errorEnlace ? (
+            <p className="alerta alerta-error" role="alert">
+              {errorEnlace}
+            </p>
+          ) : null}
+
           {presupuestos === null && !errorPresupuestos ? (
             <p className="vacio" role="status">
               Cargando tus presupuestos…
@@ -169,31 +205,47 @@ export default function PanelPage() {
             <ul className="panel-lista">
               {presupuestos.map((presupuesto) => (
                 <li key={presupuesto.id}>
-                  <Link
-                    className="presupuesto-item presupuesto-item-enlace"
-                    to={`/presupuestos/${presupuesto.id}`}
-                    aria-label={`Ver presupuesto de ${presupuesto.cliente_nombre}`}
-                  >
-                    <div className="presupuesto-item-cabecera">
-                      <p className="presupuesto-cliente">
-                        {presupuesto.cliente_nombre}
+                  <div className="panel-whatsapp">
+                    <Link
+                      className="presupuesto-item presupuesto-item-enlace"
+                      to={`/presupuestos/${presupuesto.id}`}
+                      aria-label={`Ver presupuesto de ${presupuesto.cliente_nombre}`}
+                    >
+                      <div className="presupuesto-item-cabecera">
+                        <p className="presupuesto-cliente">
+                          {presupuesto.cliente_nombre}
+                        </p>
+                        <span
+                          className={`estado estado-${presupuesto.estado}`}
+                        >
+                          {presupuesto.estado}
+                        </span>
+                      </div>
+                      <p className="presupuesto-fecha">
+                        {formatearFecha(presupuesto.fecha_creacion)}
                       </p>
-                      <span className={`estado estado-${presupuesto.estado}`}>
-                        {presupuesto.estado}
-                      </span>
-                    </div>
-                    <p className="presupuesto-fecha">
-                      {formatearFecha(presupuesto.fecha_creacion)}
-                    </p>
-                    <div className="presupuesto-pie">
-                      <span className="presupuesto-conceptos">
-                        {presupuesto.conceptos.length} conceptos
-                      </span>
-                      <p className="presupuesto-total">
-                        {formatearEuros(presupuesto.total_centimos)}
-                      </p>
-                    </div>
-                  </Link>
+                      <div className="presupuesto-pie">
+                        <span className="presupuesto-conceptos">
+                          {presupuesto.conceptos.length} conceptos
+                        </span>
+                        <p className="presupuesto-total">
+                          {formatearEuros(presupuesto.total_centimos)}
+                        </p>
+                      </div>
+                    </Link>
+                    <button
+                      type="button"
+                      className="boton-whatsapp"
+                      onClick={() => compartirPorWhatsApp(presupuesto)}
+                      disabled={generandoId === presupuesto.id}
+                      aria-label={`Compartir presupuesto de ${presupuesto.cliente_nombre} por WhatsApp`}
+                    >
+                      <MessageCircle aria-hidden="true" size={20} />
+                      {generandoId === presupuesto.id
+                        ? 'Generando enlace…'
+                        : 'Compartir por WhatsApp'}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

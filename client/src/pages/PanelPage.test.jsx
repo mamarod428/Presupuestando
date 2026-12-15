@@ -1,8 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMe, logout } from '../api/auth.js'
-import { listarPresupuestos } from '../api/presupuestos.js'
+import {
+  generarEnlacePublico,
+  listarPresupuestos,
+} from '../api/presupuestos.js'
 import { formatearEuros } from '../utils/euros.js'
 import PanelPage from './PanelPage.jsx'
 
@@ -15,7 +18,10 @@ vi.mock('../api/auth.js', () => ({
 
 vi.mock('../api/presupuestos.js', () => ({
   crearPresupuesto: vi.fn(),
+  generarEnlacePublico: vi.fn(),
   listarPresupuestos: vi.fn(),
+  obtenerPresupuesto: vi.fn(),
+  obtenerPresupuestoPublico: vi.fn(),
 }))
 
 function renderPanel() {
@@ -170,5 +176,66 @@ describe('PanelPage', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('tecnico@example.com')).toBeInTheDocument()
+  })
+
+  it('genera el enlace al compartir por WhatsApp y abre wa.me con el mensaje codificado', async () => {
+    getMe.mockResolvedValue(usuario)
+    listarPresupuestos.mockResolvedValue([presupuesto])
+    generarEnlacePublico.mockResolvedValue({
+      token: 'token-x',
+      url_publica: 'http://localhost:5173/p/token-x',
+      expira_en: '2026-12-22T12:00:00.000Z',
+    })
+    const abrirVentana = vi.spyOn(window, 'open').mockImplementation(() => null)
+
+    try {
+      renderPanel()
+
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Compartir presupuesto de Cliente Ejemplo por WhatsApp',
+        }),
+      )
+
+      await waitFor(() => {
+        expect(generarEnlacePublico).toHaveBeenCalledWith('p1')
+      })
+
+      const mensaje =
+        'Hola Cliente Ejemplo, aquí tienes tu presupuesto (25,00 €): http://localhost:5173/p/token-x'
+      expect(abrirVentana).toHaveBeenCalledWith(
+        `https://wa.me/?text=${encodeURIComponent(mensaje)}`,
+        '_blank',
+        'noopener,noreferrer',
+      )
+    } finally {
+      abrirVentana.mockRestore()
+    }
+  })
+
+  it('muestra un error y no abre WhatsApp si falla la generación del enlace', async () => {
+    getMe.mockResolvedValue(usuario)
+    listarPresupuestos.mockResolvedValue([presupuesto])
+    generarEnlacePublico.mockRejectedValue({ response: { status: 500 } })
+    const abrirVentana = vi.spyOn(window, 'open').mockImplementation(() => null)
+
+    try {
+      renderPanel()
+
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Compartir presupuesto de Cliente Ejemplo por WhatsApp',
+        }),
+      )
+
+      expect(
+        await screen.findByText(
+          'No se ha podido generar el enlace. Inténtalo de nuevo.',
+        ),
+      ).toBeInTheDocument()
+      expect(abrirVentana).not.toHaveBeenCalled()
+    } finally {
+      abrirVentana.mockRestore()
+    }
   })
 })
