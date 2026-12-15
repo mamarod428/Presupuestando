@@ -21,3 +21,8 @@ export async function listarPresupuestos() {
   const { data } = await api.get('/presupuestos')
   return data.presupuestos
 }
+
+export async function obtenerPresupuesto(id) {
+  const { data } = await api.get(`/presupuestos/${id}`)
+  return data
+}

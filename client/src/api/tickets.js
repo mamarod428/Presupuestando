@@ -17,3 +17,11 @@ export async function subirTicket({ imagen }) {
 export async function eliminarTicket(id) {
   await api.delete(`/tickets/${id}`)
 }
+
+export async function actualizarPresupuestoTicket(ticketId, presupuestoId) {
+  const { data } = await api.patch(`/tickets/${ticketId}`, {
+    presupuesto_id: presupuestoId,
+  })
+
+  return data.ticket
+}

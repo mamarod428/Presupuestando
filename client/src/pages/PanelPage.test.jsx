@@ -135,6 +135,18 @@ describe('PanelPage', () => {
     expect(screen.getByText('1 conceptos')).toBeInTheDocument()
   })
 
+  it('enlaza cada presupuesto a su página de detalle', async () => {
+    getMe.mockResolvedValue(usuario)
+    listarPresupuestos.mockResolvedValue([presupuesto])
+
+    renderPanel()
+
+    const enlace = await screen.findByRole('link', {
+      name: 'Ver presupuesto de Cliente Ejemplo',
+    })
+    expect(enlace).toHaveAttribute('href', '/presupuestos/p1')
+  })
+
   it('muestra el estado vacío si no hay presupuestos', async () => {
     getMe.mockResolvedValue(usuario)
     listarPresupuestos.mockResolvedValue([])
