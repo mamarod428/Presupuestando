@@ -1,25 +1,68 @@
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Calibre', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   line-height: 1.5;
-  color: #1f2933;
-  background-color: #f5f3ee;
+  color: #ffffff;
+  background-color: #0b0b0b;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
-  --color-fondo: #f5f3ee;
-  --color-superficie: #ffffff;
-  --color-texto: #1f2933;
-  --color-texto-suave: #52606d;
-  --color-primario: #0f766e;
-  --color-primario-fuerte: #115e59;
-  --color-borde: #d9e2ec;
-  --color-error: #b42318;
-  --color-error-fondo: #fef3f2;
-  --color-exito: #067647;
-  --color-exito-fondo: #ecfdf3;
-  --color-foco: #f59e0b;
-  --radio: 0.75rem;
-  --sombra: 0 12px 32px rgba(15, 23, 42, 0.08);
+  /* Paleta Fey de DESIGN.md (#104): única fuente de color del proyecto.
+     Ningún otro fichero CSS declara hexadecimales; solo referencias var(). */
+  --color-fey-white: #ffffff;
+  --color-fey-ink: #0b0b0b;
+  --color-fey-charcoal: #191919;
+  --color-fey-obsidian: #131313;
+  --color-fey-graphite: #868f97;
+  --color-fey-mist: #cccccc;
+  --color-fey-smoke: #525252;
+  --color-fey-pale: #e6e6e6;
+  --color-fey-ash: #999999;
+  --color-fey-ember: #ffa16c;
+  --color-fey-signal: #479ffa;
+  --color-fey-signal-claro: #84bcff;
+  --color-fey-frost: #b6d6ff;
+  --color-fey-growth: #4ebe96;
+  --color-fey-abyss: #000000;
+
+  /* Tokens semánticos que consume el resto de hojas. */
+  --color-fondo: var(--color-fey-ink);
+  --color-superficie: var(--color-fey-charcoal);
+  --color-superficie-elevada: var(--color-fey-obsidian);
+  --color-superficie-hover: #242424;
+  --color-input-fondo: var(--color-fey-obsidian);
+  --color-texto: var(--color-fey-white);
+  --color-texto-suave: var(--color-fey-graphite);
+  --color-primario: var(--color-fey-signal);
+  --color-primario-fuerte: var(--color-fey-frost);
+  --color-borde: var(--color-fey-smoke);
+  --color-borde-fuerte: var(--color-fey-graphite);
+  --color-error: #ffb4a8;
+  --color-error-fondo: #3b1a16;
+  --color-error-borde: #7a271f;
+  --color-exito: var(--color-fey-growth);
+  --color-exito-fondo: #123227;
+  --color-exito-borde: #1f6b4a;
+  --color-whatsapp: #128c7e;
+  --color-whatsapp-fuerte: #0f766e;
+  --color-foco: var(--color-fey-ember);
+  --color-estado-borrador-texto: var(--color-fey-mist);
+  --color-estado-borrador-fondo: var(--color-fey-obsidian);
+  --color-estado-borrador-borde: var(--color-fey-smoke);
+  --color-estado-enviado-texto: var(--color-fey-signal-claro);
+  --color-estado-enviado-fondo: #14263e;
+  --color-estado-enviado-borde: #2b4c74;
+  --color-estado-aceptado-texto: var(--color-fey-growth);
+  --color-estado-aceptado-fondo: var(--color-exito-fondo);
+  --color-estado-aceptado-borde: var(--color-exito-borde);
+  --color-estado-rechazado-texto: var(--color-error);
+  --color-estado-rechazado-fondo: var(--color-error-fondo);
+  --color-estado-rechazado-borde: var(--color-error-borde);
+  --radio: 1rem;
+  --radio-boton: 99px;
+  --radio-pequeno: 0.625rem;
+  --sombra: rgba(0, 0, 0, 0.8) 0px 0px 44px 0px;
+  --sombra-suave: rgba(255, 255, 255, 0.25) 0px 0px 14px 0px;
 }
 
 *,

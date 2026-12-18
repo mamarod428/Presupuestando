@@ -5,8 +5,9 @@ El proyecto es **Presupuestando**, una aplicación **MERN**: frontend **React + 
 backend **Node.js + Express** (`server/`), **MongoDB Atlas** como base de datos, **JWT + bcrypt**
 para auth (ver `README.md`).
 
-Hay **6 skills** instaladas en `.opencode/skills/`: `metodo-dawfs`, `mongodb-schema-design`,
-`security-best-practices`, `api-security-review`, `web-security-review` y `secrets-scan`.
+Hay **10 skills** instaladas en `.opencode/skills/`: `metodo-dawfs`, `mongodb-schema-design`,
+`security-best-practices`, `api-security-review`, `web-security-review`, `secrets-scan`,
+`frontend-design`, `web-design-guidelines`, `accessibility` y `frontend-ui-engineering`.
 Este fichero no es una skill.
 
 ---
@@ -155,3 +156,75 @@ Este fichero no es una skill.
   solo viven en `.env` (nunca versionado) y con el punto «ausencia de secretos» del checklist de
   revisión de PRs (`.github/PULL_REQUEST_REVIEW_TEMPLATE.md`). Cubre además controles
   preventivos (`.gitignore`, hooks de pre-commit, escaneo en CI).
+
+## 7. `frontend-design`
+
+- **Ruta local:** `.opencode/skills/frontend-design/` (`SKILL.md`, `LICENSE.txt`).
+- **Origen (URL del repositorio):** `https://github.com/anthropics/skills`, ruta
+  `skills/frontend-design`, rama `main`; distribuida en `skills.sh` como
+  `anthropics/skills/frontend-design`. Instalada copiando la carpeta de la skill tras
+  inspeccionar su contenido (solo documentación, sin scripts).
+- **Versión / commit upstream:** sin campo `version`; `main`; commit
+  **`c82f95bc9d46711013adb11f692bcd915f559ce0`**.
+- **Licencia:** **Apache-2.0** (texto completo en `LICENSE.txt` incluido).
+- **Motivo de elección para nuestro proyecto MERN:** guía el rediseño del frontend React
+  contra `DESIGN.md` (#104): sistema de tokens (color/tipografía), radios y ritmo espacial
+  deliberados en lugar de valores por defecto genéricos. Complementa a `mongodb-schema-design`
+  (datos) y a las skills de seguridad; no fija endpoints ni persistencia.
+
+## 8. `web-design-guidelines`
+
+- **Ruta local:** `.opencode/skills/web-design-guidelines/`
+  (`SKILL.md`, `references/command.md`, `LICENSE`).
+- **Origen (URL del repositorio):** `https://github.com/vercel-labs/agent-skills`, ruta
+  `skills/web-design-guidelines`, rama `main`; distribuida en `skills.sh` como
+  `vercel-labs/agent-skills/web-design-guidelines`. Las reglas vienen *bundled* en
+  `references/command.md` (snapshot fijado al commit upstream de
+  `vercel-labs/web-interface-guidelines` `434b7f91364665f2f733b310ec54809bf8f37937`,
+  SHA-256 indicado en el `SKILL.md`): no se descargan al usarla.
+- **Versión / commit upstream:** `metadata.version: "1.1.0"`; `main`; commit
+  **`18e8440f8e9eebe072fe1617bf19af957e942a97`**.
+- **Licencia:** el repo `vercel-labs/agent-skills` no incluye fichero `LICENSE`; el texto de
+  las guidelines procede de `vercel-labs/web-interface-guidelines`, **MIT** (incluido como
+  `LICENSE` junto a esa atribución).
+- **Motivo de elección para nuestro proyecto MERN:** checklist de revisión de la interfaz
+  React (WCAG, foco visible con `:focus-visible`, targets táctiles ≥44px en móvil, inputs
+  ≥16px para evitar el auto-zoom de iOS, respeto a `prefers-reduced-motion`). Pensada para
+  auditar PRs de `client/` antes de pedir revisión; complementa a `web-security-review`
+  (que cubre riesgos, no usabilidad fina).
+
+## 9. `accessibility`
+
+- **Ruta local:** `.opencode/skills/accessibility/`
+  (`SKILL.md`, `references/A11Y-PATTERNS.md`, `references/WCAG.md`, `LICENSE`).
+- **Origen (URL del repositorio):** `https://github.com/addyosmani/web-quality-skills`, ruta
+  `skills/accessibility`, rama `main`; distribuida en `skills.sh` como
+  `addyosmani/web-quality-skills/accessibility`.
+- **Versión / commit upstream:** `metadata.version: "2.0"`; `main`; commit
+  **`afa8da942115f2961fdbfa80807ea0b232ff6c00`**.
+- **Licencia:** **MIT** (`LICENSE` del repo incluido).
+- **Motivo de elección para nuestro proyecto MERN:** auditoría WCAG 2.2 AA del frontend
+  React: contraste ≥4,5:1, orden de foco y gestión del foco al cambiar de «página» de
+  concepto, `aria-current="step"` en el índice interactivo, targets 44px y
+  `prefers-reduced-motion`. Sus pruebas manuales (teclado, zoom 200%, lector de pantalla)
+  son la base de los tests de usabilidad/accesibilidad del Sprint 4; las automáticas se
+  apoyan en las pruebas ya presentes en `client/` (Vitest + Testing Library), sin añadir
+  dependencias solo para auditar.
+
+## 10. `frontend-ui-engineering`
+
+- **Ruta local:** `.opencode/skills/frontend-ui-engineering/`
+  (`SKILL.md`, `references/shared/accessibility-checklist.md`, `LICENSE`).
+- **Origen (URL del repositorio):** `https://github.com/addyosmani/agent-skills`, ruta
+  `skills/frontend-ui-engineering`, rama `main`; distribuida en `skills.sh` como
+  `addyosmani/agent-skills/frontend-ui-engineering`.
+- **Versión / commit upstream:** sin campo `version`; `main`; commit
+  **`57d90c8b288b6d87787e6451f24af6e095ef4488`**.
+- **Licencia:** **MIT** (`LICENSE` del repo incluido).
+- **Motivo de elección para nuestro proyecto MERN:** ingeniería de UI lista para producción
+  en React *mobile-first*: adherencia al sistema de tokens de `DESIGN.md`, estados
+  (carga/vacío/error), responsive 320→escritorio y verificación con el tooling ya presente
+  (`npm run lint`/`npm test`/`npm run build` en `client/`). Sustituye a
+  `sleek-design-mobile-apps` (`sleekdotdesign/agent-skills`), candidata descartada tras
+  inspeccionarla: no es una guía de diseño, sino la integración con la API de sleek.design
+  (`requires-env: SLEEK_API_KEY`), inadecuada para vendor en el repo.

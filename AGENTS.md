@@ -15,7 +15,8 @@ desde el móvil**, sin depender de una oficina.
 - **Estado actual:** esqueleto de `client/` y `server/` (Sprint 1); la autenticación y el resto del
   MVP todavía no están implementados.
 - **Documentación de referencia:** `README.md`, `docs/PROPUESTA.md`, `docs/CONTRATO.md`,
-  `docs/SEGUIMIENTO.md` y `DECISIONES.md`.
+  `docs/SEGUIMIENTO.md`, `DECISIONES.md` y `DESIGN.md` (sistema de diseño Fey que manda
+  sobre cualquier otra paleta citada en issues antiguas).
 
 ## 2. Arquitectura y estructura de carpetas
 
@@ -37,6 +38,7 @@ Presupuestando/
 │   └── propuesta/          # documentos de las fases
 ├── .opencode/skills/       # skills del estudio + FUENTES.md (cargarlas todas, §7)
 ├── .github/ISSUE_TEMPLATE/ # plantillas de issues (funcionalidad y tarea)
+├── DESIGN.md               # sistema de diseño vigente (tokens Fey, #104)
 ├── DECISIONES.md           # registro de decisiones con consecuencias
 ├── AGENTS.md
 └── README.md
@@ -108,6 +110,12 @@ Requisito: **Node.js >= 24** (el servidor declara `>= 24.22.1`).
 - Para **auditar la seguridad de la API o de la web contra OWASP** (API Top 10 2023 y Top 10
   web 2021) o **buscar secretos filtrados** antes de un commit, aplica `api-security-review`,
   `web-security-review` y `secrets-scan` (procedencia en `.opencode/skills/FUENTES.md`).
+- Para **diseño e interfaz** (`DESIGN.md`, tokens `:root`, rediseño *mobile-first* de 360px a
+  escritorio), aplica `frontend-design`, `frontend-ui-engineering` y
+  `web-design-guidelines`; para **accesibilidad y tests de usabilidad** (WCAG 2.2 AA,
+  `aria-current`, gestión de foco, targets ≥44px, `prefers-reduced-motion`), aplica además
+  `accessibility`. Ningún color puede declararse fuera de `:root` en `client/`: usa siempre
+  los tokens semánticos `--color-*`.
 - **Valida todas las entradas en el servidor** (`req.body`, `req.params`, `req.query`); no confíes
   en lo que envía el cliente ni devuelvas mensajes internos de error.
 - **JWT + bcrypt:** las contraseñas se guardan siempre con hash bcrypt, nunca en claro ni
@@ -146,7 +154,8 @@ Requisito: **Node.js >= 24** (el servidor declara `>= 24.22.1`).
 > Al empezar cualquier sesión de trabajo, **carga todas las skills instaladas en
 > `.opencode/skills/`** y aplica la que corresponda a cada tarea. Hoy son:
 > `metodo-dawfs`, `mongodb-schema-design`, `security-best-practices`,
-> `api-security-review`, `web-security-review` y `secrets-scan`. Ninguna sesión deja skills
+> `api-security-review`, `web-security-review`, `secrets-scan`, `frontend-design`,
+> `web-design-guidelines`, `accessibility` y `frontend-ui-engineering`. Ninguna sesión deja skills
 > sin cargar. La skill `metodo-dawfs` (`.opencode/skills/metodo-dawfs/SKILL.md`) es el
 > **método obligatorio de DAWFS**: no edites ningún fichero sin un `[PLAN]` aprobado; usa
 > `[PREGUNTA]`, `[ALTERNATIVAS]`, `[COMPROBACIÓN]` y registra en `DECISIONES.md` las
