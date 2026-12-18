@@ -51,10 +51,12 @@
 .campo input {
   width: 100%;
   min-height: 2.75rem;
+  /* 16px mínimo en móvil: evita el auto-zoom de iOS al enfocar (web-design-guidelines). */
+  font-size: 1rem;
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--color-borde);
-  border-radius: 0.65rem;
-  background-color: #ffffff;
+  border-radius: var(--radio);
+  background-color: var(--color-input-fondo);
   color: inherit;
 }
 
@@ -71,22 +73,23 @@
 .alerta {
   margin: 0;
   padding: 0.75rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radio);
   font-size: 0.925rem;
 }
 
 .alerta-error {
   color: var(--color-error);
   background-color: var(--color-error-fondo);
-  border: 1px solid #fda29b;
+  border: 1px solid var(--color-error-borde);
 }
 
 .alerta-exito {
   color: var(--color-exito);
   background-color: var(--color-exito-fondo);
-  border: 1px solid #abefc6;
+  border: 1px solid var(--color-exito-borde);
 }
 
+/* Botón Fey: pill fantasma (DESIGN.md), sin relleno cromático. */
 .auth button,
 .auth .boton {
   display: flex;
@@ -95,10 +98,10 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.75rem 1rem;
-  border: 1px solid transparent;
-  border-radius: 0.65rem;
-  background-color: var(--color-primario);
-  color: #ffffff;
+  border: 1px solid var(--color-fey-mist);
+  border-radius: var(--radio-boton);
+  background-color: var(--color-fey-ink);
+  color: var(--color-texto);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -106,8 +109,9 @@
 
 .auth button:hover:not(:disabled),
 .auth .boton:hover {
-  background-color: var(--color-primario-fuerte);
-  color: #ffffff;
+  background-color: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-suave);
 }
 
 .auth button:disabled {
@@ -124,7 +128,7 @@
 
 .auth button.boton-secundario:hover:not(:disabled),
 .auth .boton-secundario:hover {
-  background-color: #f0f4f8;
+  background-color: var(--color-superficie-hover);
   color: var(--color-texto);
 }
 
@@ -142,9 +146,9 @@
 
 .panel-datos div {
   padding: 0.75rem;
-  background-color: #fbfcfd;
+  background-color: var(--color-superficie-elevada);
   border: 1px solid var(--color-borde);
-  border-radius: 0.65rem;
+  border-radius: var(--radio);
 }
 
 .panel-datos dt {

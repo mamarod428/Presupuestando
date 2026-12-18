@@ -37,9 +37,9 @@
   gap: 0.15rem;
   margin: 0;
   padding: 0.85rem;
-  background-color: #f8fafc;
+  background-color: var(--color-superficie-elevada);
   border: 1px solid var(--color-borde);
-  border-radius: 0.65rem;
+  border-radius: var(--radio);
 }
 
 .publico-tecnico dt {
@@ -74,9 +74,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem;
-  background-color: #fbfcfd;
+  background-color: var(--color-superficie-elevada);
   border: 1px solid var(--color-borde);
-  border-radius: 0.65rem;
+  border-radius: var(--radio);
 }
 
 .publico-concepto-descripcion {
@@ -105,9 +105,9 @@
   gap: 0.75rem;
   margin: 0;
   padding: 0.85rem;
-  background-color: #f8fafc;
+  background-color: var(--color-superficie-elevada);
   border: 1px solid var(--color-borde);
-  border-radius: 0.65rem;
+  border-radius: var(--radio);
   font-size: 1.05rem;
 }
 
@@ -127,10 +127,10 @@
   width: 100%;
   min-height: 44px;
   gap: 0.5rem;
-  border-color: #128c7e;
-  background-color: #128c7e;
+  border-color: var(--color-whatsapp);
+  background-color: var(--color-whatsapp);
 }
 
 .auth button.boton-whatsapp:hover:not(:disabled) {
-  background-color: #0f766e;
+  background-color: var(--color-whatsapp-fuerte);
 }
