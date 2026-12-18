@@ -137,6 +137,51 @@ describe('POST /api/presupuestos', () => {
     expect(datosGuardados.estado).toBeUndefined()
   })
 
+  it('guarda el nombre recortado y lo devuelve en la respuesta', async () => {
+    Presupuesto.create.mockImplementation(async (datos) => ({
+      _id: PRESUPUESTO_ID,
+      estado: 'borrador',
+      fecha_creacion: new Date('2026-12-08T12:00:00Z'),
+      ...datos,
+    }))
+
+    const response = await postPresupuestos({
+      ...presupuestoValido,
+      nombre: '  Instalación de enchufes  ',
+    })
+
+    expect(response.status).toBe(201)
+    expect(response.body.presupuesto.nombre).toBe('Instalación de enchufes')
+    expect(Presupuesto.create.mock.calls[0][0].nombre).toBe(
+      'Instalación de enchufes',
+    )
+  })
+
+  it('crea sin nombre (documentos antiguos) y serializa nombre vacío', async () => {
+    Presupuesto.create.mockImplementation(async (datos) => ({
+      _id: PRESUPUESTO_ID,
+      estado: 'borrador',
+      fecha_creacion: new Date('2026-12-08T12:00:00Z'),
+      ...datos,
+    }))
+
+    const response = await postPresupuestos(presupuestoValido)
+
+    expect(response.status).toBe(201)
+    expect(response.body.presupuesto.nombre).toBe('')
+  })
+
+  it('devuelve 400 si el nombre supera los 120 caracteres', async () => {
+    const response = await postPresupuestos({
+      ...presupuestoValido,
+      nombre: 'x'.repeat(121),
+    })
+
+    expect(response.status).toBe(400)
+    expect(response.body.detalles.nombre).toBeDefined()
+    expect(Presupuesto.create).not.toHaveBeenCalled()
+  })
+
   it('devuelve 401 sin cookie de sesión y no crea nada', async () => {
     const response = await request(app)
       .post('/api/presupuestos')

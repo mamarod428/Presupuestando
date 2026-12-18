@@ -116,13 +116,7 @@
   white-space: nowrap;
 }
 
-/* Botón de compartir: hermano del enlace de la tarjeta, nunca dentro. */
-.panel-whatsapp {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
+/* Botón de compartir por WhatsApp: vive en el detalle (issue 104). */
 .auth button.boton-whatsapp {
   width: 100%;
   min-height: 44px;

@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMe } from '../api/auth.js'
-import { obtenerPresupuesto } from '../api/presupuestos.js'
+import {
+  generarEnlacePublico,
+  obtenerPresupuesto,
+} from '../api/presupuestos.js'
 import { actualizarPresupuestoTicket, listarTickets } from '../api/tickets.js'
 import { formatearEuros } from '../utils/euros.js'
 import DetallePresupuestoPage from './DetallePresupuestoPage.jsx'
@@ -12,6 +15,7 @@ vi.mock('../api/auth.js', () => ({
 }))
 
 vi.mock('../api/presupuestos.js', () => ({
+  generarEnlacePublico: vi.fn(),
   obtenerPresupuesto: vi.fn(),
   actualizarPresupuestoTicket: vi.fn(),
 }))
@@ -26,6 +30,7 @@ const USUARIO = { id: 'u1', nombre_fiscal: 'Técnico' }
 const PRESUPUESTO = {
   id: 'p1',
   usuario_id: 'u1',
+  nombre: 'Instalación de enchufes',
   cliente_nombre: 'Cliente Ejemplo',
   cliente_telefono: '600 111 222',
   conceptos: [
@@ -93,7 +98,7 @@ describe('DetallePresupuestoPage', () => {
     renderDetalle()
 
     expect(
-      await screen.findByRole('heading', { name: 'Cliente Ejemplo' }),
+      await screen.findByRole('heading', { name: 'Instalación de enchufes' }),
     ).toBeInTheDocument()
     expect(screen.getByText('600 111 222')).toBeInTheDocument()
     expect(screen.getByText('Mano de obra')).toBeInTheDocument()
@@ -107,7 +112,7 @@ describe('DetallePresupuestoPage', () => {
   it('muestra solo tickets sin presupuesto en el selector', async () => {
     renderDetalle()
 
-    await screen.findByRole('heading', { name: 'Cliente Ejemplo' })
+    await screen.findByRole('heading', { name: 'Instalación de enchufes' })
 
     const selector = screen.getByLabelText('Vincular un ticket sin presupuesto')
     const opciones = Array.from(selector.querySelectorAll('option')).map(
@@ -226,5 +231,129 @@ describe('DetallePresupuestoPage', () => {
         'No se ha podido vincular el ticket. Inténtalo de nuevo.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('genera el enlace con caducidad visible y lo copia al portapapeles', async () => {
+    generarEnlacePublico.mockResolvedValue({
+      token: 'token-x',
+      url_publica: 'http://localhost:5173/p/token-x',
+      expira_en: '2026-12-22T12:00:00.000Z',
+    })
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    renderDetalle()
+    await screen.findByRole('heading', { name: 'Instalación de enchufes' })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generar enlace público' }),
+    )
+
+    const campo = await screen.findByLabelText('Enlace público')
+    expect(campo).toHaveValue('http://localhost:5173/p/token-x')
+    expect(screen.getByText(/Válido hasta el/)).toBeInTheDocument()
+    expect(generarEnlacePublico).toHaveBeenCalledWith('p1')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        'http://localhost:5173/p/token-x',
+      ),
+    )
+    expect(
+      await screen.findByText('Enlace copiado al portapapeles.'),
+    ).toBeInTheDocument()
+  })
+
+  it('avisa para copiar a mano si falla el portapapeles', async () => {
+    generarEnlacePublico.mockResolvedValue({
+      token: 'token-x',
+      url_publica: 'http://localhost:5173/p/token-x',
+      expira_en: '2026-12-22T12:00:00.000Z',
+    })
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true,
+    })
+
+    renderDetalle()
+    await screen.findByRole('heading', { name: 'Instalación de enchufes' })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Generar enlace público' }),
+    )
+    await screen.findByLabelText('Enlace público')
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+
+    expect(
+      await screen.findByText(/cópialo manualmente/),
+    ).toBeInTheDocument()
+  })
+
+  it('comparte por WhatsApp generando el enlace y abriendo wa.me', async () => {
+    generarEnlacePublico.mockResolvedValue({
+      token: 'token-x',
+      url_publica: 'http://localhost:5173/p/token-x',
+      expira_en: '2026-12-22T12:00:00.000Z',
+    })
+    const abrirVentana = vi
+      .spyOn(window, 'open')
+      .mockImplementation(() => ({}))
+
+    try {
+      renderDetalle()
+      await screen.findByRole('heading', { name: 'Instalación de enchufes' })
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Compartir por WhatsApp' }),
+      )
+
+      await waitFor(() =>
+        expect(generarEnlacePublico).toHaveBeenCalledWith('p1'),
+      )
+
+      const mensaje =
+        'Hola Cliente Ejemplo, aquí tienes tu presupuesto (35,00 €): http://localhost:5173/p/token-x'
+      expect(abrirVentana).toHaveBeenCalledWith(
+        `https://wa.me/?text=${encodeURIComponent(mensaje)}`,
+        '_blank',
+        'noopener,noreferrer',
+      )
+    } finally {
+      abrirVentana.mockRestore()
+    }
+  })
+
+  it('deja el enlace visible si el navegador bloquea la ventana de WhatsApp', async () => {
+    generarEnlacePublico.mockResolvedValue({
+      token: 'token-x',
+      url_publica: 'http://localhost:5173/p/token-x',
+      expira_en: '2026-12-22T12:00:00.000Z',
+    })
+    const abrirVentana = vi
+      .spyOn(window, 'open')
+      .mockImplementation(() => null)
+
+    try {
+      renderDetalle()
+      await screen.findByRole('heading', { name: 'Instalación de enchufes' })
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Compartir por WhatsApp' }),
+      )
+
+      expect(
+        await screen.findByText(/ha bloqueado la ventana de WhatsApp/),
+      ).toBeInTheDocument()
+      expect(screen.getByLabelText('Enlace público')).toHaveValue(
+        'http://localhost:5173/p/token-x',
+      )
+    } finally {
+      abrirVentana.mockRestore()
+    }
   })
 })

@@ -25,6 +25,10 @@ function renderNuevo() {
         <Route path="/nuevo-presupuesto" element={<NuevoPresupuestoPage />} />
         <Route path="/login" element={<p>Pantalla de login</p>} />
         <Route path="/panel" element={<p>Pantalla del panel</p>} />
+        <Route
+          path="/presupuestos/:id"
+          element={<p>Pantalla del detalle</p>}
+        />
       </Routes>
     </MemoryRouter>,
   )
@@ -38,7 +42,11 @@ const usuario = {
 }
 
 async function rellenarFormulario() {
-  fireEvent.change(await screen.findByLabelText('Nombre del cliente'), {
+  fireEvent.change(
+    await screen.findByLabelText('Nombre del presupuesto'),
+    { target: { value: 'Reforma de cocina' } },
+  )
+  fireEvent.change(screen.getByLabelText('Nombre del cliente'), {
     target: { value: 'Cliente Ejemplo' },
   })
   fireEvent.change(screen.getByLabelText('Teléfono del cliente'), {
@@ -61,7 +69,7 @@ describe('NuevoPresupuestoPage', () => {
     getMe.mockResolvedValue(usuario)
   })
 
-  it('guarda el presupuesto sin total ni estado y vuelve al panel', async () => {
+  it('guarda sin total ni estado y redirige al detalle creado', async () => {
     crearPresupuesto.mockResolvedValue({ id: 'p1' })
 
     renderNuevo()
@@ -69,11 +77,14 @@ describe('NuevoPresupuestoPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar presupuesto' }))
 
-    expect(await screen.findByText('Pantalla del panel')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Pantalla del detalle'),
+    ).toBeInTheDocument()
 
     expect(crearPresupuesto).toHaveBeenCalledTimes(1)
     const cuerpo = crearPresupuesto.mock.calls[0][0]
     expect(cuerpo).toEqual({
+      nombre: 'Reforma de cocina',
       cliente_nombre: 'Cliente Ejemplo',
       cliente_telefono: '600 987 654',
       conceptos: [
@@ -122,6 +133,71 @@ describe('NuevoPresupuestoPage', () => {
     expect(quitar).toBeDisabled()
   })
 
+  it('al añadir concepto pasa a la página nueva con el índice actualizado', async () => {
+    renderNuevo()
+    await rellenarFormulario()
+
+    expect(screen.getByText('Concepto 1 de 1')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ir al concepto 1' }),
+    ).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir concepto' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Ir al concepto 2' }),
+    ).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByText('Concepto 2 de 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Atrás' })).toBeEnabled()
+    // Los datos persistentes siguen visibles tras deslizar.
+    expect(screen.getByLabelText('Nombre del presupuesto')).toHaveValue(
+      'Reforma de cocina',
+    )
+    expect(screen.getByLabelText('Nombre del cliente')).toHaveValue(
+      'Cliente Ejemplo',
+    )
+  })
+
+  it('el índice y Atrás/Siguiente permiten saltar entre conceptos', async () => {
+    renderNuevo()
+    await rellenarFormulario()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir concepto' }))
+    await screen.findByText('Concepto 2 de 2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(await screen.findByText('Concepto 1 de 2')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ir al concepto 1' }),
+    ).toHaveAttribute('aria-current', 'step')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Concepto 2 de 2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ir al concepto 1' }))
+    expect(await screen.findByText('Concepto 1 de 2')).toBeInTheDocument()
+  })
+
+  it('quitar el concepto activo deja el índice en una página válida', async () => {
+    renderNuevo()
+    await rellenarFormulario()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir concepto' }))
+    await screen.findByText('Concepto 2 de 2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar concepto 2' }))
+
+    expect(await screen.findByText('Concepto 1 de 1')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ir al concepto 1' }),
+    ).toHaveAttribute('aria-current', 'step')
+    expect(
+      screen.queryByRole('button', { name: 'Ir al concepto 2' }),
+    ).toBeNull()
+  })
+
   it('muestra el error del servidor sin recargar cuando la API responde 400', async () => {
     crearPresupuesto.mockRejectedValue({
       response: {
@@ -148,7 +224,10 @@ describe('NuevoPresupuestoPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar presupuesto' }))
 
     expect(
-      await screen.findByText('El nombre del cliente es obligatorio'),
+      await screen.findByText('El nombre del presupuesto es obligatorio'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('El nombre del cliente es obligatorio'),
     ).toBeInTheDocument()
     expect(
       screen.getByText('El teléfono del cliente es obligatorio'),

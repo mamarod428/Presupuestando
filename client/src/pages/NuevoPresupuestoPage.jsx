@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -39,6 +39,7 @@ export default function NuevoPresupuestoPage() {
   } = useForm({
     mode: 'onTouched',
     defaultValues: {
+      nombre: '',
       cliente_nombre: '',
       cliente_telefono: '',
       conceptos: [{ descripcion: '', cantidad: 1, precio: '' }],
@@ -47,6 +48,48 @@ export default function NuevoPresupuestoPage() {
 
   const { fields, append, remove } = useFieldArray({ control, name: 'conceptos' })
   const conceptosVigilados = useWatch({ control, name: 'conceptos' })
+
+  // Conceptos como páginas deslizables: el índice activo solo desplaza la
+  // pista; todos los campos siguen montados para no perder valores de
+  // react-hook-form. Las páginas no activas llevan `inert` (fuera del árbol
+  // de accesibilidad y del orden de tabulación).
+  const [paginaActiva, setPaginaActiva] = useState(0)
+  const focoPendienteRef = useRef(false)
+  const paginaSegura = Math.min(
+    paginaActiva,
+    Math.max(fields.length - 1, 0),
+  )
+
+  useEffect(() => {
+    if (focoPendienteRef.current) {
+      focoPendienteRef.current = false
+      document
+        .getElementById(`concepto-${paginaSegura}-descripcion`)
+        ?.focus()
+    }
+  }, [paginaSegura])
+
+  const irAConcepto = (indice) => {
+    focoPendienteRef.current = true
+    setPaginaActiva(indice)
+  }
+
+  const anadirConcepto = () => {
+    append({ descripcion: '', cantidad: 1, precio: '' })
+    // fields.length es el número actual: ese índice es la página nueva.
+    irAConcepto(fields.length)
+  }
+
+  const quitarConcepto = (indice) => {
+    remove(indice)
+    const totalTrasQuitar = fields.length - 1
+    setPaginaActiva((actual) => {
+      if (actual > indice) {
+        return actual - 1
+      }
+      return Math.min(actual, totalTrasQuitar - 1)
+    })
+  }
 
   useEffect(() => {
     let activo = true
@@ -94,8 +137,9 @@ export default function NuevoPresupuestoPage() {
   const enviar = async (valores) => {
     clearErrors('root')
 
-    // Solo cliente y conceptos: el total y el estado los fija el servidor.
+    // Solo nombre, cliente y conceptos: el total y el estado los fija el servidor.
     const cuerpo = {
+      nombre: valores.nombre.trim(),
       cliente_nombre: valores.cliente_nombre.trim(),
       cliente_telefono: valores.cliente_telefono.trim(),
       conceptos: valores.conceptos.map((concepto) => ({
@@ -106,8 +150,8 @@ export default function NuevoPresupuestoPage() {
     }
 
     try {
-      await crearPresupuesto(cuerpo)
-      navigate('/panel', { replace: true })
+      const creado = await crearPresupuesto(cuerpo)
+      navigate(`/presupuestos/${creado.id}`, { replace: true })
     } catch (fallo) {
       setError('root', { message: mensajeDeError(fallo) })
     }
@@ -146,6 +190,43 @@ export default function NuevoPresupuestoPage() {
         </p>
 
         <form onSubmit={handleSubmit(enviar)} noValidate>
+          {/* Datos persistentes: siempre visibles, fuera del deslizador de
+              conceptos para no perderlos al cambiar de página. */}
+          <div className="campo">
+            <label htmlFor="nombre-presupuesto">Nombre del presupuesto</label>
+            <input
+              id="nombre-presupuesto"
+              type="text"
+              maxLength={120}
+              aria-invalid={errors.nombre ? 'true' : 'false'}
+              aria-describedby={
+                errors.nombre ? 'nombre-presupuesto-error' : undefined
+              }
+              {...registerField('nombre', {
+                required: 'El nombre del presupuesto es obligatorio',
+                minLength: {
+                  value: 2,
+                  message:
+                    'El nombre del presupuesto debe tener al menos 2 caracteres',
+                },
+                maxLength: {
+                  value: 120,
+                  message:
+                    'El nombre del presupuesto no puede superar los 120 caracteres',
+                },
+              })}
+            />
+            {errors.nombre ? (
+              <p
+                className="campo-error"
+                id="nombre-presupuesto-error"
+                role="alert"
+              >
+                {errors.nombre.message}
+              </p>
+            ) : null}
+          </div>
+
           <div className="campo">
             <label htmlFor="cliente-nombre">Nombre del cliente</label>
             <input
@@ -209,14 +290,51 @@ export default function NuevoPresupuestoPage() {
           <div className="conceptos">
             <h2>Conceptos</h2>
 
+            <nav
+              className="conceptos-indice"
+              aria-label="Conceptos del presupuesto"
+            >
+              <ol>
+                {fields.map((field, index) => (
+                  <li key={field.id}>
+                    <button
+                      type="button"
+                      className="concepto-paso"
+                      aria-current={
+                        index === paginaSegura ? 'step' : undefined
+                      }
+                      aria-label={`Ir al concepto ${index + 1}`}
+                      onClick={() => irAConcepto(index)}
+                    >
+                      {index + 1}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <p className="conceptos-contador" role="status">
+                Concepto {paginaSegura + 1} de {fields.length}
+              </p>
+            </nav>
+
+            <div className="conceptos-viewport">
+              <div
+                className="conceptos-pista"
+                style={{
+                  transform: `translateX(-${paginaSegura * 100}%)`,
+                }}
+              >
             {fields.map((field, index) => (
-              <div key={field.id} className="concepto">
+              <div
+                key={field.id}
+                className="concepto concepto-pagina"
+                inert={index !== paginaSegura}
+              >
                 <div className="concepto-cabecera">
                   <p className="concepto-titulo">Concepto {index + 1}</p>
                   <button
                     type="button"
                     className="boton-icono"
-                    onClick={() => remove(index)}
+                    onClick={() => quitarConcepto(index)}
                     disabled={fields.length === 1}
                     aria-label={`Quitar concepto ${index + 1}`}
                   >
@@ -331,11 +449,32 @@ export default function NuevoPresupuestoPage() {
                 </div>
               </div>
             ))}
+              </div>
+            </div>
+
+            <div className="conceptos-navegacion">
+              <button
+                type="button"
+                className="boton boton-secundario"
+                disabled={paginaSegura === 0}
+                onClick={() => irAConcepto(paginaSegura - 1)}
+              >
+                Atrás
+              </button>
+              <button
+                type="button"
+                className="boton boton-secundario"
+                disabled={paginaSegura >= fields.length - 1}
+                onClick={() => irAConcepto(paginaSegura + 1)}
+              >
+                Siguiente
+              </button>
+            </div>
 
             <button
               type="button"
               className="boton boton-concepto"
-              onClick={() => append({ descripcion: '', cantidad: 1, precio: '' })}
+              onClick={anadirConcepto}
             >
               <Plus size={16} aria-hidden="true" />
               Añadir concepto
