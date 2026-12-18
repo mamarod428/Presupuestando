@@ -2,8 +2,21 @@ import { z } from 'zod'
 import {
   MAX_CANTIDAD,
   MAX_CONCEPTOS,
+  MAX_NOMBRE_PRESUPUESTO,
   MAX_PRECIO_UNITARIO_CENTIMOS,
 } from './config.js'
+
+// Opcional en backend a propósito: los presupuestos antiguos no tienen el
+// campo y deben seguir creándose/leyéndose; la UI nueva sí lo pide. La misma
+// regla (trim + tope) es la que debe aplicar el PATCH de #105.
+const nombrePresupuestoSchema = z
+  .string('El nombre del presupuesto debe ser un texto')
+  .trim()
+  .max(
+    MAX_NOMBRE_PRESUPUESTO,
+    `El nombre del presupuesto no puede superar los ${MAX_NOMBRE_PRESUPUESTO} caracteres`,
+  )
+  .optional()
 
 const clienteNombreSchema = z
   .string('El nombre del cliente es obligatorio')
@@ -42,10 +55,11 @@ const conceptoSchema = z
   })
   .strict()
 
-// Solo se aceptan cliente y conceptos: el total y el estado los fija el
-// servidor, nunca el cliente (anti mass assignment, OWASP API3).
+// Solo se aceptan nombre, cliente y conceptos: el total y el estado los fija
+// el servidor, nunca el cliente (anti mass assignment, OWASP API3).
 export const createPresupuestoSchema = z
   .object({
+    nombre: nombrePresupuestoSchema,
     cliente_nombre: clienteNombreSchema,
     cliente_telefono: clienteTelefonoSchema,
     conceptos: z

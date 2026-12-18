@@ -116,13 +116,7 @@
   white-space: nowrap;
 }
 
-/* Botón de compartir: hermano del enlace de la tarjeta, nunca dentro. */
-.panel-whatsapp {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
+/* Botón de compartir por WhatsApp: vive en el detalle (issue 104). */
 .auth button.boton-whatsapp {
   width: 100%;
   min-height: 44px;
@@ -133,4 +127,90 @@
 
 .auth button.boton-whatsapp:hover:not(:disabled) {
   background-color: var(--color-whatsapp-fuerte);
+}
+
+/* Imprimir / guardar PDF (#90): se genera con window.print() del navegador,
+   sin librerías. En papel solo queda el documento, limpio y en A4. */
+.publico-acciones .boton {
+  min-height: 44px;
+  gap: 0.5rem;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  .auth {
+    min-height: auto;
+    display: block;
+    padding: 0;
+    background-color: var(--color-print-fondo);
+  }
+
+  .auth-card.presupuesto-publico {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: var(--color-print-fondo);
+    color: var(--color-print-texto);
+  }
+
+  /* Fuera del papel: acciones de la app y cualquier elemento .no-print. */
+  .no-print {
+    display: none !important;
+  }
+
+  .presupuesto-publico h1 {
+    font-size: 22pt;
+    line-height: 1.2;
+    color: var(--color-print-texto);
+  }
+
+  .presupuesto-publico h2 {
+    font-size: 14pt;
+    color: var(--color-print-texto);
+  }
+
+  .publico-cliente,
+  .publico-caducidad,
+  .publico-concepto-cantidad {
+    color: var(--color-print-suave);
+  }
+
+  .publico-tecnico,
+  .publico-concepto,
+  .publico-total {
+    background-color: var(--color-print-fondo);
+    border-color: var(--color-print-borde);
+    color: var(--color-print-texto);
+  }
+
+  .publico-tecnico dt {
+    color: var(--color-print-suave);
+  }
+
+  /* Cada concepto es una fila indivisible: nunca se parte entre páginas. */
+  .publico-concepto {
+    break-inside: avoid;
+    border-top: none;
+    border-right: none;
+    border-left: none;
+    border-radius: 0;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .publico-total {
+    border: none;
+    border-top: 2px solid var(--color-print-texto);
+    border-radius: 0;
+    padding-right: 0;
+    padding-left: 0;
+    break-inside: avoid;
+  }
 }

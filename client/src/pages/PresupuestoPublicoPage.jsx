@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Printer } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { obtenerPresupuestoPublico } from '../api/presupuestos.js'
 import { formatearEuros } from '../utils/euros.js'
@@ -98,6 +99,10 @@ export default function PresupuestoPublicoPage() {
   }
 
   const { presupuesto, tecnico } = datos
+  // Título del documento: el nombre si existe; si el presupuesto es antiguo y
+  // no lo trae, un encabezado limpio sin inventar datos. El estado interno
+  // («borrador», etc.) nunca se muestra al cliente final en esta vista.
+  const tituloPresupuesto = presupuesto.nombre?.trim() || 'Presupuesto'
 
   return (
     <main className="auth">
@@ -107,7 +112,7 @@ export default function PresupuestoPublicoPage() {
       >
         <div className="publico-encabezado">
           <div className="publico-encabezado-texto">
-            <h1 id="publico-titulo">Presupuesto</h1>
+            <h1 id="publico-titulo">{tituloPresupuesto}</h1>
             <p className="publico-cliente">
               Para {presupuesto.cliente_nombre}
             </p>
@@ -116,9 +121,17 @@ export default function PresupuestoPublicoPage() {
               hasta el {formatearFecha(presupuesto.expira_en)}
             </p>
           </div>
-          <span className={`estado estado-${presupuesto.estado}`}>
-            {presupuesto.estado}
-          </span>
+        </div>
+
+        <div className="publico-acciones no-print">
+          <button
+            type="button"
+            className="boton"
+            onClick={() => window.print()}
+          >
+            <Printer size={16} aria-hidden="true" />
+            Imprimir / Guardar PDF
+          </button>
         </div>
 
         <dl className="publico-tecnico">

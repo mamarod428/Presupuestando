@@ -39,6 +39,7 @@ const TOKEN = 'token-de-prueba-del-enlace-publico-1234567'
 const presupuestoGuardado = {
   _id: PRESUPUESTO_ID,
   usuario_id: USUARIO_ID,
+  nombre: 'Instalación de enchufes',
   cliente_nombre: 'Cliente Ejemplo',
   cliente_telefono: '600 987 654',
   conceptos: [
@@ -174,6 +175,7 @@ describe('GET /api/presupuestos/public/:token', () => {
 
     expect(response.body.presupuesto).toMatchObject({
       id: PRESUPUESTO_ID,
+      nombre: 'Instalación de enchufes',
       cliente_nombre: 'Cliente Ejemplo',
       total_centimos: 2500,
       estado: 'borrador',
@@ -192,6 +194,17 @@ describe('GET /api/presupuestos/public/:token', () => {
     expect(cuerpo).not.toContain('tecnico@example.com')
     expect(cuerpo).not.toContain(presupuestoGuardado.token_acceso_hash)
     expect(cuerpo).not.toContain('600 987 654')
+  })
+
+  it('serializa nombre vacío si el documento antiguo no tiene nombre', async () => {
+    mockFindOne({ ...presupuestoGuardado, nombre: undefined })
+
+    const response = await request(app).get(
+      `/api/presupuestos/public/${TOKEN}`,
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.body.presupuesto.nombre).toBe('')
   })
 
   it('devuelve 404 si el token no existe', async () => {

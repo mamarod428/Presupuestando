@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { obtenerPresupuestoPublico } from '../api/presupuestos.js'
@@ -71,6 +71,40 @@ describe('PresupuestoPublicoPage', () => {
 
     expect(screen.getByText('Técnico Ejemplo')).toBeInTheDocument()
     expect(screen.getByText('600 123 456')).toBeInTheDocument()
+  })
+
+  it('usa el nombre del presupuesto como título si existe', async () => {
+    obtenerPresupuestoPublico.mockResolvedValue({
+      ...datosPublicos,
+      presupuesto: {
+        ...datosPublicos.presupuesto,
+        nombre: 'Instalación de enchufes',
+        estado: 'borrador',
+      },
+    })
+
+    renderPublica()
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Instalación de enchufes',
+      }),
+    ).toBeInTheDocument()
+    // El estado interno de gestión nunca llega al cliente final.
+    expect(screen.queryByText(/borrador/i)).not.toBeInTheDocument()
+  })
+
+  it('llama a window.print() desde el botón de imprimir', async () => {
+    obtenerPresupuestoPublico.mockResolvedValue(datosPublicos)
+    window.print = vi.fn()
+
+    renderPublica()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Imprimir \/ Guardar PDF/ }),
+    )
+
+    expect(window.print).toHaveBeenCalledTimes(1)
   })
 
   it('muestra la pantalla de no encontrado con un 404', async () => {

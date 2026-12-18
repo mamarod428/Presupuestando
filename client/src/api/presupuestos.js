@@ -1,14 +1,16 @@
 import { api } from './client.js'
 
-// El cuerpo de creación solo lleva cliente y conceptos: total_centimos y
-// estado los calcula y fija el servidor (el zod .strict() del backend
-// rechazaría cualquier campo extra con un 400).
+// El cuerpo de creación solo lleva nombre, cliente y conceptos:
+// total_centimos y estado los calcula y fija el servidor (el zod .strict()
+// del backend rechazaría cualquier campo extra con un 400).
 export async function crearPresupuesto({
+  nombre,
   cliente_nombre,
   cliente_telefono,
   conceptos,
 }) {
   const { data } = await api.post('/presupuestos', {
+    nombre,
     cliente_nombre,
     cliente_telefono,
     conceptos,

@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import {
   MAX_CANTIDAD,
   MAX_CONCEPTOS,
+  MAX_NOMBRE_PRESUPUESTO,
   MAX_PRECIO_UNITARIO_CENTIMOS,
 } from '../presupuestos/config.js'
 
@@ -37,6 +38,15 @@ const presupuestoSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Usuario',
       required: true,
+    },
+    // Nombre visible del presupuesto (#104). Opcional sin default: los
+    // documentos anteriores no tienen el campo y Mongoose lo lee como
+    // `undefined`; los serializadores lo normalizan a '' y la UI decide el
+    // fallback. Nunca `required` para no romper esos documentos.
+    nombre: {
+      type: String,
+      trim: true,
+      maxlength: MAX_NOMBRE_PRESUPUESTO,
     },
     cliente_nombre: {
       type: String,
@@ -113,6 +123,8 @@ export function toPublicPresupuesto(presupuesto) {
   return {
     id: String(presupuesto._id ?? presupuesto.id),
     usuario_id: String(presupuesto.usuario_id),
+    // '' si el documento es anterior a #104 y no trae nombre.
+    nombre: presupuesto.nombre?.trim() || '',
     cliente_nombre: presupuesto.cliente_nombre,
     cliente_telefono: presupuesto.cliente_telefono,
     conceptos: presupuesto.conceptos,
@@ -128,6 +140,8 @@ export function toPublicPresupuesto(presupuesto) {
 export function toPublicPresupuestoPublica(presupuesto) {
   return {
     id: String(presupuesto._id ?? presupuesto.id),
+    // El nombre es el título visible del documento compartido (#90/#104).
+    nombre: presupuesto.nombre?.trim() || '',
     cliente_nombre: presupuesto.cliente_nombre,
     conceptos: presupuesto.conceptos,
     total_centimos: presupuesto.total_centimos,

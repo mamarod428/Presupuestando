@@ -131,11 +131,13 @@ presupuestosRouter.post('/', async (request, response, next) => {
     })
   }
 
-  const { cliente_nombre, cliente_telefono, conceptos } = parsed.data
+  const { nombre, cliente_nombre, cliente_telefono, conceptos } = parsed.data
 
   try {
     const presupuesto = await Presupuesto.create({
       usuario_id: request.usuario.id,
+      // Ausente o '' queda sin campo útil; el serializador normaliza a ''.
+      ...(nombre ? { nombre } : {}),
       cliente_nombre,
       cliente_telefono,
       conceptos,
