@@ -63,6 +63,12 @@
   --radio-pequeno: 0.625rem;
   --sombra: rgba(0, 0, 0, 0.8) 0px 0px 44px 0px;
   --sombra-suave: rgba(255, 255, 255, 0.25) 0px 0px 14px 0px;
+  /* Paleta de impresión (#90): el papel siempre va en blanco y negro aunque
+     la pantalla sea oscura (Fey). Solo se usa dentro de @media print. */
+  --color-print-fondo: #ffffff;
+  --color-print-texto: #111111;
+  --color-print-suave: #444444;
+  --color-print-borde: #999999;
 }
 
 *,
